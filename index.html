@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -701,6 +701,60 @@ const initials = n => String(n || '').split(/[\s-]+/).filter(Boolean).map(w => w
 const toNum = v => { const n = parseFloat(String(v ?? '').replace(/−/g, '-').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
 const fmtT = n => n === null || n === undefined ? '—' : String(n).replace('.', ',').replace('-', '−') + ' °C';
 const fmtN = n => String(n).replace('.', ',');
+
+/* ---------- JOURS FÉRIÉS BELGES ----------
+   10 jours fériés légaux (loi du 04/01/1974, AR du 18/04/1974) : valables pour tout le personnel de l'hôtel.
+   Les fêtes mobiles sont calculées depuis Pâques : aucune liste à mettre à jour d'une année sur l'autre. */
+function paquesUTC(y){ // algorithme grégorien (Meeus / Butcher)
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return Date.UTC(y, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+function feriesBE(y){
+  const p = paquesUTC(y), j = n => new Date(p + n * 86400000).toISOString().slice(0, 10);
+  return [
+    { d:`${y}-01-01`, n:'Nouvel An', legal:true },
+    { d:j(1), n:'Lundi de Pâques', legal:true },
+    { d:`${y}-05-01`, n:'Fête du Travail', legal:true },
+    { d:j(39), n:'Ascension', legal:true },
+    { d:j(50), n:'Lundi de Pentecôte', legal:true },
+    { d:`${y}-07-21`, n:'Fête nationale', legal:true },
+    { d:`${y}-08-15`, n:'Assomption', legal:true },
+    { d:`${y}-11-01`, n:'Toussaint', legal:true },
+    { d:`${y}-11-11`, n:'Armistice', legal:true },
+    { d:`${y}-12-25`, n:'Noël', legal:true },
+    // Pas fériés pour l'hôtel : écoles et/ou administrations fermées → affluence parfois différente
+    { d:j(-2), n:'Vendredi saint', legal:false, why:'jour ouvrable normal' },
+    { d:`${y}-05-08`, n:'Fête de l\'Iris', legal:false, why:'services publics de la Région bruxelloise' },
+    { d:`${y}-07-11`, n:'Fête de la Communauté flamande', legal:false, why:'administrations flamandes' },
+    { d:`${y}-09-27`, n:'Fête de la Fédération Wallonie-Bruxelles', legal:false, why:'écoles et administrations francophones' },
+    { d:`${y}-11-15`, n:'Fête du Roi', legal:false, why:'administrations fédérales' }
+  ].sort((a, b) => a.d.localeCompare(b.d));
+}
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+const ferieDu = d => feriesBE(+d.slice(0, 4)).find(f => f.legal && f.d === d) || null;
+const dateLongue = d => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-BE', { timeZone:'UTC', weekday:'long', day:'numeric', month:'long', year:'numeric' });
+const jourSem = d => new Date(d + 'T12:00:00Z').getUTCDay();
+const FERIE_MSG = 'Vérifiez votre planning et vos horaires. Les fournisseurs sont souvent fermés : contrôlez la veille que le stock (pain, viennoiseries, laitages, fruits) tient jusqu\'au lendemain du jour férié.';
+// Jours fériés légaux à annoncer aujourd'hui : le jour même, et aux rappels choisis (par défaut J-2 et J-1)
+function avisFeries(st, today){
+  today = today || ymd();
+  const rappels = Array.isArray(st.ferieRappels) ? st.ferieRappels : [2, 1], y = +today.slice(0, 4);
+  return feriesBE(y).concat(feriesBE(y + 1)).filter(f => f.legal)
+    .map(f => Object.assign({ j:dayDiff(today, f.d) }, f)).filter(f => f.j === 0 || rappels.includes(f.j));
+}
+const avisKey = f => `${f.d}|J-${f.j}`;
+let AVIS_VUS = {}; // copie en mémoire, lue par buildReport (synchrone)
+async function avisVus(){ AVIS_VUS = (await Store.get('meta', 'avisFeries')) || {}; return AVIS_VUS; }
+async function marquerAvisVu(f, name){
+  const m = await avisVus(), k = avisKey(f);
+  m[k] = (m[k] || []).filter(x => normName(x.by) !== normName(name)).concat({ by:name, at:nowIso(), d:f.d, n:f.n, j:f.j });
+  // on ne garde que les 60 derniers jours
+  Object.keys(m).forEach(key => { if (dayDiff(key.slice(0, 10), ymd()) > 60) delete m[key]; });
+  await Store.put('meta', m, 'avisFeries');
+}
+
 function toast(msg, err=false){
   const el = $('#toast'); el.textContent = msg; el.className = 'toast show' + (err ? ' err' : '');
   clearTimeout(toast._t); toast._t = setTimeout(() => el.className = 'toast', err ? 4200 : 2600);
@@ -855,7 +909,7 @@ async function saveS(){ if (S) await Store.put('services', S); }
 function newService(name, reserved){
   const at = nowIso(), p = parts(at);
   return { id:`PDJ-${p.year}${p.month}${p.day}-${p.hour}${p.minute}`, date:ymd(at), operator:name, startedAt:at, reserved,
-    weekend:[0, 6].includes(weekday(at)), holiday:false, checks:{}, temps:[], ecarts:[], periodic:{}, cook:{ by:name, qty:{} },
+    weekend:[0, 6].includes(weekday(at)), holiday:!!ferieDu(ymd(at)), checks:{}, temps:[], ecarts:[], periodic:{}, cook:{ by:name, qty:{} },
     losses:{}, retires:[], surplus:[], missing:[], missingOther:'', counts:{}, handover:'', nonFaitMotif:'', ref:REF.version, closedAt:null };
 }
 function tempKey(ctx, obj){ return ctx + '|' + obj; }
@@ -1054,12 +1108,12 @@ function parseHash(){
   const [name, ...args] = h.split('/').map(decodeURIComponent);
   return { name: name || 'home', args };
 }
-const TAB_OF = { home:'home', phase:'home', verif:'home', clean:'clean', fiche:'clean', allerg:'allerg', memo:'memo', plus:'plus', charte:'plus', hist:'plus', settings:'plus', engage:'plus', config:'plus' };
+const TAB_OF = { home:'home', phase:'home', verif:'home', clean:'clean', fiche:'clean', allerg:'allerg', memo:'memo', plus:'plus', charte:'plus', hist:'plus', settings:'plus', engage:'plus', config:'plus', feries:'plus' };
 async function render(keepScroll){
   route = parseHash();
   const y = window.scrollY;
   $$('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === TAB_OF[route.name]));
-  const views = { home:viewHome, phase:viewPhase, verif:viewVerif, clean:viewClean, fiche:viewFiche, allerg:viewAllerg, memo:viewMemo, plus:viewPlus, charte:viewCharte, hist:viewHist, settings:viewSettings, engage:viewEngagements, config:viewConfig };
+  const views = { home:viewHome, phase:viewPhase, verif:viewVerif, clean:viewClean, fiche:viewFiche, allerg:viewAllerg, memo:viewMemo, plus:viewPlus, charte:viewCharte, hist:viewHist, settings:viewSettings, engage:viewEngagements, config:viewConfig, feries:viewFeries };
   await (views[route.name] || viewHome)();
   window.scrollTo(0, keepScroll ? y : 0);
 }
@@ -1077,9 +1131,28 @@ async function banners(){
       ${navigator.onLine && s.relayUrl ? '<button class="btn small ghost" data-retry>Renvoyer</button>' : ''}</div>`;
   }
   if (s.thermoCalib && daysBetween(s.thermoCalib, nowIso()) > 365) h += `<div class="banner warn"><span><b>Thermomètre à contrôler</b> : dernier étalonnage le ${ymdFr(s.thermoCalib)} (plus de 12 mois).</span><a class="btn small ghost" href="#/memo/thermo">Comment</a></div>`;
+  const av = avisFeries(s);
+  if (av.length){
+    const vus = await avisVus();
+    av.forEach(f => {
+      const quand = f.j === 0 ? 'Aujourd\'hui' : f.j === 1 ? 'Demain' : f.j === 2 ? 'Après-demain' : `Dans ${f.j} jours`, lu = vus[avisKey(f)] || [];
+      h += `<div class="banner ${f.j === 0 ? 'info' : 'warn'}"><span><b>📅 ${quand} : jour férié — ${esc(f.n)}</b> (${esc(dateLongue(f.d))}).<br>
+        ${f.j === 0 ? 'Cuissons calculées en présence week-end/férié (0,6) et cour à nettoyer.' : esc(s.ferieMsg || FERIE_MSG)}
+        ${lu.length ? `<br><span class="small">✓ Lu par ${esc(lu.map(x => x.by).join(', '))}</span>` : ''}</span>
+        <span class="row" style="gap:6px;flex-wrap:nowrap">${f.j ? `<button class="btn small ghost" data-avis="${esc(avisKey(f))}">👍 J'ai lu</button>` : ''}<a class="btn small ghost" href="#/feries">Voir</a></span></div>`;
+    });
+  }
   return h;
 }
-function wireBanners(){ const b = $('[data-retry]'); if (b) b.onclick = () => { toast('Envoi en cours…'); flushOutbox(); }; }
+function wireBanners(){
+  const b = $('[data-retry]'); if (b) b.onclick = () => { toast('Envoi en cours…'); flushOutbox(); };
+  $$('[data-avis]').forEach(btn => btn.onclick = async () => {
+    const name = (S && S.operator) || pick.name;
+    if (!name) return toast('Choisissez d\'abord votre nom (« Qui fait le petit-déjeuner ? »)', true);
+    const f = avisFeries(await getSettings()).find(x => avisKey(x) === btn.dataset.avis); if (!f) return;
+    await marquerAvisVu(f, name); toast(`Merci ${name.split(' ')[0]} : avis noté`); render(true);
+  });
+}
 
 /* ============================================================
    Écran SERVICE (accueil)
@@ -1682,6 +1755,7 @@ async function viewCloture(st, etat){
     if (sig.isEmpty()) return toast('Signature obligatoire', true);
     if (!confirm('Clôturer le service ? Il ne sera plus modifiable.')) return;
     S.signature = sig.toPng(); S.closedAt = nowIso();
+    await avisVus();
     const report = buildReport(st, etat, nf, dueNotDone);
     S.report = report;
     await saveS();
@@ -1710,6 +1784,9 @@ function buildReport(st, etat, nf, dueNotDone){
   const checks = [];
   // « at » = horodatage technique de la saisie : il part dans les données (onglet Audit), jamais dans le rapport opérationnel
   PHASES.forEach(p => (p.items || []).forEach(it => { const k = p.k + '.' + it[0], v = S.checks[k]; checks.push({ k, phase:p.t, label:it[1], status:v ? 'Fait' : 'Non fait', at:v ? v.at : '', by:v ? v.by : '', pre:!!(v && v.pre) }); }));
+  // Avis « jour férié » lus aujourd'hui sur ce GSM (J-2 / J-1) : trace que le personnel a été prévenu
+  Object.values(AVIS_VUS || {}).flat().filter(x => x.at && ymd(x.at) === S.date)
+    .forEach(x => checks.push({ k:'ferie.' + x.d + '.J' + x.j, phase:'Jour férié', label:`Avis J-${x.j} : ${x.n} (${ymdFr(x.d)}) lu`, status:'Fait', at:x.at, by:x.by, pre:false }));
   const periodic = dueToday(etat).map(x => { const v = S.periodic[x.p.k]; return { k:x.p.k, t:x.p.t, freq:FREQ[x.p.f].l, status:v ? 'Fait' : 'Non fait', at:v ? v.at : '', by:v ? v.by : '', pre:!!(v && v.pre) }; });
   const losses = [];
   LOSSES.forEach(([g, u, list]) => list.forEach(n => { if (S.losses[n]) losses.push({ p:n, q:S.losses[n], u, m:'Non consommé' }); }));
@@ -1901,6 +1978,7 @@ async function viewPlus(){
     <div class="items">
       <a class="item" href="#/charte"><span><span class="t">📝 Engagement hygiène</span><br><span class="s">Lire la charte et la signer</span></span><span>›</span></a>
       <a class="item" href="#/engage"><span><span class="t">👥 Engagements signés</span><br><span class="s">Qui a signé, et quand</span></span><span>›</span></a>
+      <a class="item" href="#/feries"><span><span class="t">📅 Jours fériés</span><br><span class="s">Calendrier belge ${Math.max(2027, +ymd().slice(0, 4))} et rappels J-2 / J-1</span></span><span>›</span></a>
       <a class="item" href="#/hist"><span><span class="t">🗂️ Services sur ce GSM</span><br><span class="s">Historique et rapports envoyés</span></span><span>›</span></a>
       <a class="item" href="#/config"><span><span class="t">📱 Installer sur un autre GSM</span><br><span class="s">QR code de l'app et de la configuration</span></span><span>›</span></a>
       <a class="item" href="#/settings"><span><span class="t">⚙️ Réglages</span><br><span class="s">Responsable : frigos, buffet, horaires, thermomètre, relais</span></span><span>›</span></a>
@@ -1946,6 +2024,32 @@ async function viewCharte(){
     toast('Merci ! Engagement signé.');
     go('#/');
   };
+}
+async function viewFeries(){
+  const st = await getSettings(), today = ymd(), y0 = +today.slice(0, 4);
+  const y = +(route.args[0] || Math.max(2027, y0));
+  const annees = [...new Set([y0, y0 + 1, Math.max(2027, y0), y])].sort();
+  const all = feriesBE(y), legaux = all.filter(f => f.legal), autres = all.filter(f => !f.legal);
+  const proch = feriesBE(y0).concat(feriesBE(y0 + 1)).filter(f => f.legal && f.d >= today)[0];
+  const rappels = Array.isArray(st.ferieRappels) ? st.ferieRappels : [2, 1];
+  const etiquette = f => { const j = dayDiff(today, f.d);
+    return j < 0 ? '<span class="pill p-todo">Passé</span>' : j === 0 ? '<span class="pill p-ok">Aujourd\'hui</span>' : j === 1 ? '<span class="pill p-run">Demain</span>' : j === 2 ? '<span class="pill p-run">Après-demain</span>' : `<span class="pill p-todo">Dans ${j} j</span>`; };
+  const we = f => [0, 6].includes(jourSem(f.d)) ? ' · <b>tombe un ' + (jourSem(f.d) ? 'samedi' : 'dimanche') + '</b>' : '';
+  V.innerHTML = `<a href="#/plus" class="small muted">← Plus</a><h2>📅 Jours fériés en Belgique</h2>
+    <p class="hint">Les 10 jours fériés légaux, valables pour tout le personnel de l'hôtel.</p>
+    <div class="chips">${annees.map(a => `<a class="chip${a === y ? ' on' : ''}" href="#/feries/${a}" style="text-decoration:none">${a}</a>`).join('')}</div>
+    ${proch ? `<div class="card now"><div class="l">Prochain jour férié${dayDiff(today, proch.d) ? ' · dans ' + dayDiff(today, proch.d) + ' jour(s)' : ' · aujourd\'hui'}</div><div class="t">${esc(proch.n)}</div><div style="font-weight:600">${esc(dateLongue(proch.d))}</div></div>` : ''}
+    <div class="card"><h3>Jours fériés légaux ${y}</h3><div class="items">${legaux.map(f => `<div class="item"><span><span class="t">${esc(f.n)}</span><br><span class="s">${esc(dateLongue(f.d))}${we(f)}</span></span>${etiquette(f)}</div>`).join('')}</div></div>
+    <div class="card"><h3>🔔 Le personnel est prévenu</h3>
+      <p class="small" style="margin-top:-4px">${rappels.length ? `Un bandeau s'affiche dans l'app à <b>${rappels.slice().sort((a, b) => b - a).map(j => 'J-' + j).join(' et ')}</b>, puis le jour même.` : 'Rappels désactivés (Réglages) : seul le jour même est signalé.'} La personne touche « 👍 J'ai lu » : son nom et l'heure partent dans le rapport de clôture du jour.</p>
+      <p class="small muted" style="margin:0">Le bandeau apparaît à l'ouverture de l'app (pas de notification quand l'app est fermée). Le jour férié, la case « Jour férié » des cuissons est cochée d'office (présence 0,6).</p></div>
+    <div class="card"><h3>Au petit-déjeuner, un jour férié</h3><ul class="tight">
+      <li>Cuissons : présence week-end / férié (0,6) — calcul automatique.</li>
+      <li>La cour est aussi à nettoyer (comme le week-end).</li>
+      <li>Fournisseurs souvent fermés : la veille, vérifier que le stock tient jusqu'au lendemain.</li>
+      <li>Travail un jour férié : repos compensatoire à prendre dans les 6 semaines. Jour férié qui tombe un jour de repos habituel (dimanche, jour off) : jour de remplacement. Voir le planning avec le responsable.</li></ul></div>
+    <details class="acc"><summary>Autres jours (pas fériés pour l'hôtel)</summary><div><div class="items">${autres.map(f => `<div class="item"><span><span class="t">${esc(f.n)}</span><br><span class="s">${esc(dateLongue(f.d))} · ${esc(f.why)}</span></span></div>`).join('')}</div>
+      <p class="small muted">Journée de travail normale pour l'hôtel ; écoles ou administrations fermées, l'affluence au PDJ peut changer.</p></div></details>`;
 }
 async function viewEngagements(){
   const etat = await getEtat(), loc = await Store.all('engagements');
@@ -2031,6 +2135,10 @@ async function viewSettings(){
       <p class="small muted">Les créneaux du buffet donnent aussi l'heure du rappel « C'est l'heure » à l'accueil.</p></div>
     <div class="card"><h3>Mode rapide</h3>
       <button type="button" class="ck${s.quickAllowed ? ' on' : ''}" id="qallow"><span class="box">${s.quickAllowed ? '✓' : ''}</span><span><b>Autoriser le mode rapide</b><span class="h">Pré-coche les tâches : la personne décoche ce qui n'est pas fait. Les températures restent toujours à relever et à saisir.</span></span></button></div>
+    <div class="card"><h3>Jours fériés : prévenir le personnel</h3>
+      <label class="f">Rappels avant le jour férié</label>${chips('ferj', ['J-7','J-3','J-2','J-1'], (Array.isArray(s.ferieRappels) ? s.ferieRappels : [2, 1]).map(j => 'J-' + j), true)}
+      <label class="f">Message du rappel</label><textarea class="inp" id="fermsg">${esc(s.ferieMsg || FERIE_MSG)}</textarea>
+      <p class="small muted">Le jour même est toujours signalé. Enregistrez avec le bouton en bas.</p></div>
     <div class="card"><h3>Thermomètre</h3><label class="f">N° / identification</label><input class="inp" id="thid" value="${esc(s.thermoId)}">
       <label class="f">Dernier contrôle (eau bouillante 100 °C)</label><input class="inp" type="date" id="thcal" value="${esc(s.thermoCalib)}"></div>
     <div class="card"><h3>Code responsable</h3><p class="small muted">Protège ces réglages et le QR de configuration. Laisser vide = pas de code.</p><input class="inp" id="newpin" inputmode="numeric" value="${esc(s.pin)}" placeholder="4 chiffres"></div>
@@ -2068,6 +2176,7 @@ async function viewSettings(){
   };
   $('#chaudadd').onclick = async () => { const v = $('#chaudn').value.trim(); if (!v) return; const n = await getSettings(); n.chaud = n.chaud.concat(v); await saveSettings(n); render(true); };
   $('#froidadd').onclick = async () => { const v = $('#froidn').value.trim(); if (!v) return; const n = await getSettings(); n.froid = n.froid.concat(v); await saveSettings(n); render(true); };
+  bindChips(V, 'ferj', () => {});
   $('#qallow').onclick = async () => { const n = await getSettings(); n.quickAllowed = !n.quickAllowed; await saveSettings(n); render(true); };
   $('#saveall').onclick = async () => {
     const n = await getSettings();
@@ -2080,6 +2189,8 @@ async function viewSettings(){
     if (!(slots.r1[0] < slots.r2[0] && slots.r2[0] < slots.r3[0])) return toast('Les 3 créneaux du buffet doivent se suivre dans la journée', true);
     n.slots = slots; n.rounds = ['r1','r2','r3'].map(k => slots[k][0]);
     n.thermoId = $('#thid').value.trim(); n.thermoCalib = $('#thcal').value; n.pin = $('#newpin').value.trim();
+    n.ferieRappels = $$('[data-group="ferj"] .chip.on').map(c => +c.dataset.v.slice(2)).sort((a, b) => b - a);
+    const fm = $('#fermsg').value.trim(); n.ferieMsg = fm && fm !== FERIE_MSG ? fm : '';
     await saveSettings(n); unlocked = true; toast('Réglages enregistrés');
   };
   $('#abandon').onclick = async () => {
