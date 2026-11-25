@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -1065,11 +1065,19 @@ async function fetchEtat(){
     const periodic = Object.assign({}, remote.periodic || {});
     Object.entries(local.periodic || {}).forEach(([k, v]) => { if (!periodic[k] || String(periodic[k].at) < String(v.at)) periodic[k] = v; });
     const handover = [remote.handover, local.handover].filter(Boolean).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0] || null;
-    await Store.put('meta', { at: nowIso(), data: { engagements: remote.engagements || [], periodic, handover } }, 'etat');
+    // Prévision PDJ (Opera) : absente de la réponse = on garde la dernière reçue
+    const prevision = previsionValide(remote.prevision) ? remote.prevision : local.prevision || null;
+    await Store.put('meta', { at: nowIso(), data: { engagements: remote.engagements || [], periodic, handover, prevision } }, 'etat');
   } catch(e){ /* hors ligne ou relais indisponible : on garde la copie locale */ }
 }
 window.addEventListener('online', () => { refreshChrome(); flushOutbox(); fetchEtat().then(rerenderSoft); });
 window.addEventListener('offline', refreshChrome);
+// Retour sur l'app (écran rallumé) : on relit l'état partagé et la prévision, au plus toutes les 10 minutes
+let dernierRetour = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || Date.now() - dernierRetour < 600000) return;
+  dernierRetour = Date.now(); fetchEtat().then(rerenderSoft);
+});
 function refreshChrome(){ $('#net').hidden = navigator.onLine; }
 function rerenderSoft(){ if (['home','clean','plus','settings','hist'].includes(route.name) && !$('#sheet').innerHTML && !document.activeElement.matches('input,textarea')) render(true); }
 
@@ -1193,6 +1201,7 @@ async function viewHome(){
       if (p.k === 'buffet' && !isDone(st2)){ const lateR = ['r1','r2','r3'].some((r, i) => now > addMin(rounds[i], 20) && !st.chaud.concat(st.froid).every(o => getTemp(r, o))); if (lateR) st2 = 'late'; }
       return `<a class="ph" href="#/phase/${p.k}"><span class="ic">${p.ic}</span><span><span class="t">${esc(p.t)}</span><br><span class="s">${esc(p.when)}${s.txt && p.type !== 'cloture' ? ' · ' + s.txt : ''}</span></span><span class="pill ${PILL[st2][0]}">${PILL[st2][1]}</span></a>`;
     }).join('')}</div>
+    ${previsionCarte(etat)}
     <button class="btn block danger" style="margin-top:16px" data-signal>⚠️ Signaler un problème</button>`;
   wireBanners();
   $('[data-signal]').onclick = () => openSignal();
@@ -1247,7 +1256,33 @@ async function openHandoff(){
 }
 function addMin(hm, m){ const [h, mi] = hm.split(':').map(Number); const t = h * 60 + mi + m; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
 
+/* ---------- Prévision petits-déjeuners (rapport Opera du matin, transmise par le relais : des nombres, aucun nom) ---------- */
+const PREV_ORANGE = 50, PREV_ROUGE = 65, PREV_JOURS = 7;
+function previsionValide(p){ return !!(p && p.jours && typeof p.jours === 'object' && Object.keys(p.jours).length); }
+function previsionDu(etat, jour){
+  const p = etat && etat.data && etat.data.prevision;
+  const n = previsionValide(p) ? p.jours[jour] : null;
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+function jourPlus(jour, n){ return new Date(Date.parse(jour + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+function previsionCarte(etat){
+  const p = etat && etat.data && etat.data.prevision, auj = ymd();
+  if (!previsionValide(p)) return '';
+  const lignes = [];
+  for (let i = 0; i < PREV_JOURS; i++){ const j = jourPlus(auj, i), n = previsionDu(etat, j); if (n !== null) lignes.push({ j, n, i }); }
+  if (!lignes.length) return '';
+  const nom = j => new Intl.DateTimeFormat('fr-BE', { timeZone:'UTC', weekday:'short', day:'2-digit', month:'2-digit' }).format(new Date(j + 'T12:00:00Z'));
+  const pill = n => n > PREV_ROUGE ? '<span class="pill p-bad">Très chargé</span>' : n >= PREV_ORANGE ? '<span class="pill p-run">Chargé</span>' : '';
+  const vieux = !p.maj || daysBetween(p.maj, nowIso()) >= 2;
+  return `<div class="card" data-prevision><h3>📈 Petits-déjeuners prévus</h3>
+    <table class="t">${lignes.map(x => `<tr><td>${x.i === 0 ? '<b>Aujourd’hui</b>' : x.i === 1 ? 'Demain' : esc(nom(x.j))}</td><td><b>${x.n}</b></td><td>${pill(x.n)}</td></tr>`).join('')}</table>
+    <p class="small muted" style="margin:8px 0 0">${p.maj ? 'Rapport Opera du ' + fmt(p.maj) + '. ' : ''}Les réservations de dernière minute peuvent s'ajouter.${vieux ? ' <b>⚠️ Prévision ancienne : vérifiez la liste PDJ du jour.</b>' : ''}</p></div>`;
+}
+
 async function viewStart(st, etat){
+  // Pré-remplissage par la prévision du jour, tant que personne n'a touché au nombre
+  const prevu = previsionDu(etat, ymd());
+  if (!pick.touched && prevu !== null) pick.reserved = prevu;
   const names = await staffNames();
   if (pick.name && !names.some(n => normName(n) === normName(pick.name))) names.push(pick.name);
   const eng = pick.name ? await engagementOf(pick.name) : null;
@@ -1268,8 +1303,9 @@ async function viewStart(st, etat){
     <div class="card">
       <h3>PDJ réservés aujourd'hui</h3>
       ${stepper('reserved', pick.reserved ?? '', 1)}
-      <p class="small muted" style="margin:8px 0 0">Selon la liste PDJ du jour (Opera). Sert au calcul des cuissons.</p>
+      <p class="small muted" style="margin:8px 0 0">${prevu !== null ? `Prévision Opera : <b>${prevu}</b>. Corrigez si la liste PDJ du jour indique un autre nombre.` : 'Selon la liste PDJ du jour (Opera).'} Sert au calcul des cuissons.</p>
     </div>
+    ${previsionCarte(etat)}
     ${st.quickAllowed ? `<div class="card"><button type="button" class="ck${pick.quick ? ' on' : ''}" id="quickpick"><span class="box">${pick.quick ? '✓' : ''}</span>
       <span><b>⚡ Mode rapide</b> <span class="small muted">(personnel expérimenté)</span><span class="h">Les tâches sont pré-cochées : vous décochez ce qui n'est pas fait. Les températures se saisissent par lot, créneau par créneau, après la mesure au thermomètre.</span></span></button></div>` : ''}
     <button class="btn hero primary" id="start" ${pick.name && eng && eng.ok && pick.reserved !== null ? '' : 'disabled'}>☕ Commencer le service</button>
@@ -1284,7 +1320,7 @@ async function viewStart(st, etat){
   bindChips(V, 'who', v => { pick.name = v; render(true); });
   const add = () => { const v = $('#newname').value.trim(); if (v.split(/\s+/).length < 2) return toast('Prénom et nom, s\'il vous plaît', true); pick.name = v; render(true); };
   $('#addname').onclick = add; $('#newname').onkeydown = e => { if (e.key === 'Enter') add(); };
-  bindSteppers(V, (k, v) => { pick.reserved = v; $('#start').disabled = !(pick.name && eng && eng.ok && v !== null); });
+  bindSteppers(V, (k, v) => { pick.reserved = v; pick.touched = true; $('#start').disabled = !(pick.name && eng && eng.ok && v !== null); });
   const qp = $('#quickpick'); if (qp) qp.onclick = () => { pick.quick = !pick.quick; render(true); };
   $('#start').onclick = async () => {
     await rememberName(pick.name);
