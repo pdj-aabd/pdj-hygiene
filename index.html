@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -1202,6 +1202,7 @@ async function viewHome(){
       return `<a class="ph" href="#/phase/${p.k}"><span class="ic">${p.ic}</span><span><span class="t">${esc(p.t)}</span><br><span class="s">${esc(p.when)}${s.txt && p.type !== 'cloture' ? ' · ' + s.txt : ''}</span></span><span class="pill ${PILL[st2][0]}">${PILL[st2][1]}</span></a>`;
     }).join('')}</div>
     ${previsionCarte(etat)}
+    ${objectifCarte(etat)}
     <button class="btn block danger" style="margin-top:16px" data-signal>⚠️ Signaler un problème</button>`;
   wireBanners();
   $('[data-signal]').onclick = () => openSignal();
@@ -1279,6 +1280,38 @@ function previsionCarte(etat){
     <p class="small muted" style="margin:8px 0 0">${p.maj ? 'Rapport Opera du ' + fmt(p.maj) + '. ' : ''}Les réservations de dernière minute peuvent s'ajouter.${vieux ? ' <b>⚠️ Prévision ancienne : vérifiez la liste PDJ du jour.</b>' : ''}</p></div>`;
 }
 
+/* ---------- Objectif petit-déjeuner du mois (budget, réalisé Opera, reste à faire — transmis par le relais) ---------- */
+function objectifCarte(etat){
+  const p = etat && etat.data && etat.data.prevision, o = p && p.objectif;
+  if (!o || !o.budgetCa || o.mois !== ymd().slice(0, 7)) return '';
+  const n = v => Math.round(v).toLocaleString('fr-BE'), eur = v => n(v) + ' €';
+  const jm = j => j ? j.slice(8, 10) + '/' + j.slice(5, 7) : '';
+  const nomMois = new Intl.DateTimeFormat('fr-BE', { timeZone:'UTC', month:'long' }).format(new Date(o.mois + '-15T12:00:00Z'));
+  const tete = `<h3>🎯 Objectif petit-déjeuner — ${esc(nomMois)}</h3>`;
+  if (o.realiseCa === null || o.realiseCa === undefined){
+    return `<div class="card" data-objectif>${tete}<p style="margin:0">Objectif du mois : <b>${eur(o.budgetCa)} HT</b> (≈ ${n(o.budgetNb)} PDJ).</p>
+      <p class="small muted" style="margin:6px 0 0">Le réalisé n'est pas disponible aujourd'hui${o.alerte ? ' : ' + esc(o.alerte) : '.'}</p></div>`;
+  }
+  const pct = Math.round(o.pct || 0), atteint = !(o.resteCa > 0);
+  const auJour = o.jusquau && o.jusquau.slice(0, 7) === o.mois ? 'au ' + jm(o.jusquau) : 'début de mois';
+  const vieux = o.jusquau && daysBetween(o.jusquau + 'T12:00:00Z', nowIso()) > 3;
+  const reserve = o.prevusJours
+    ? (o.manqueNb > 0
+      ? `<div class="rule bad">Déjà réservés d'ici le ${jm(o.fin)} : <b>${n(o.prevusNb)}</b> couverts. Il manque environ <b>${n(o.manqueNb)} PDJ à vendre</b> : proposez le petit-déjeuner aux clients qui ne l'ont pas.</div>`
+      : `<div class="rule ok">Déjà réservés d'ici le ${jm(o.fin)} : <b>${n(o.prevusNb)}</b> couverts — l'objectif est couvert si les réservations se confirment.</div>`)
+    : '';
+  return `<div class="card" data-objectif>${tete}
+    <div class="bar"><i style="width:${Math.min(100, Math.max(0, pct))}%;${pct >= 100 ? 'background:var(--ok)' : ''}"></i></div>
+    <table class="t" style="margin-top:8px">
+      <tr><td>Objectif du mois</td><td><b>${eur(o.budgetCa)}</b> <span class="small muted">HT · ≈ ${n(o.budgetNb)} PDJ</span></td></tr>
+      <tr><td>Réalisé ${auJour}</td><td><b>${eur(o.realiseCa)}</b> <span class="small muted">${pct} %</span></td></tr>
+      <tr><td>Reste à faire</td><td>${atteint ? '<span class="pill p-ok">Objectif atteint ✓</span>' : `<b>${eur(o.resteCa)}</b> <span class="small muted">≈ ${n(o.resteNb)} PDJ</span>`}</td></tr>
+      ${!atteint && o.joursRestants ? `<tr><td>Par jour d'ici le ${jm(o.fin)}</td><td><b>≈ ${n(o.parJourNb)} PDJ</b> <span class="small muted">${eur(o.parJourCa)} HT / jour · ${o.joursRestants} j</span></td></tr>` : ''}
+    </table>
+    ${atteint ? '' : reserve}
+    <p class="small muted" style="margin:8px 0 0">CA petit-déjeuner HT (Opera) comparé au budget ; nombres de PDJ estimés au prix moyen budget.${vieux ? ' <b>⚠️ Chiffres anciens.</b>' : ''}</p></div>`;
+}
+
 async function viewStart(st, etat){
   // Pré-remplissage par la prévision du jour, tant que personne n'a touché au nombre
   const prevu = previsionDu(etat, ymd());
@@ -1306,6 +1339,7 @@ async function viewStart(st, etat){
       <p class="small muted" style="margin:8px 0 0">${prevu !== null ? `Prévision Opera : <b>${prevu}</b>. Corrigez si la liste PDJ du jour indique un autre nombre.` : 'Selon la liste PDJ du jour (Opera).'} Sert au calcul des cuissons.</p>
     </div>
     ${previsionCarte(etat)}
+    ${objectifCarte(etat)}
     ${st.quickAllowed ? `<div class="card"><button type="button" class="ck${pick.quick ? ' on' : ''}" id="quickpick"><span class="box">${pick.quick ? '✓' : ''}</span>
       <span><b>⚡ Mode rapide</b> <span class="small muted">(personnel expérimenté)</span><span class="h">Les tâches sont pré-cochées : vous décochez ce qui n'est pas fait. Les températures se saisissent par lot, créneau par créneau, après la mesure au thermomètre.</span></span></button></div>` : ''}
     <button class="btn hero primary" id="start" ${pick.name && eng && eng.ok && pick.reserved !== null ? '' : 'disabled'}>☕ Commencer le service</button>
