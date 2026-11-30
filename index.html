@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -1309,7 +1309,31 @@ function objectifCarte(etat){
       ${!atteint && o.joursRestants ? `<tr><td>Par jour d'ici le ${jm(o.fin)}</td><td><b>≈ ${n(o.parJourNb)} PDJ</b> <span class="small muted">${eur(o.parJourCa)} HT / jour · ${o.joursRestants} j</span></td></tr>` : ''}
     </table>
     ${atteint ? '' : reserve}
+    ${coutsSection(o.couts)}
     <p class="small muted" style="margin:8px 0 0">CA petit-déjeuner HT (Opera) comparé au budget ; nombres de PDJ estimés au prix moyen budget.${vieux ? ' <b>⚠️ Chiffres anciens.</b>' : ''}</p></div>`;
+}
+
+// Coût matière : achats du mois, coût ÷ CA, coût par PDJ servi, PDJ servis (relais → script Budget AStore)
+function coutsSection(c){
+  if (!c || c.achats === null || c.achats === undefined) return '';
+  const n = v => Math.round(v).toLocaleString('fr-BE'), eur = v => n(v) + ' €';
+  const eur2 = v => Number(v).toLocaleString('fr-BE', { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' €';
+  const nomMois = new Intl.DateTimeFormat('fr-BE', { timeZone:'UTC', month:'long' }).format(new Date(c.mois + '-15T12:00:00Z'));
+  const okRatio = c.ratio !== null && c.ratioBudget !== null && c.ratio <= c.ratioBudget;
+  const okCout = c.coutParServi !== null && c.coutBudget !== null && c.coutParServi <= c.coutBudget * 1.05;
+  const pill = (ok, t) => `<span class="pill ${ok ? 'p-ok' : 'p-bad'}">${t}</span>`;
+  const lignes = [
+    `<tr><td>Achats PDJ</td><td><b>${eur(c.achats)}</b> <span class="small muted">HT · budget ${eur(c.budgetAchats)}</span></td></tr>`,
+    c.ratio !== null ? `<tr><td>Coût ÷ ventes</td><td>${pill(okRatio, Math.round(c.ratio) + ' %')} <span class="small muted">budget ${Math.round(c.ratioBudget)} %</span></td></tr>` : '',
+    c.coutParServi !== null ? `<tr><td>Coût par PDJ servi</td><td>${pill(okCout, eur2(c.coutParServi))} <span class="small muted">budget ${eur2(c.coutBudget)}</span></td></tr>` : '',
+    `<tr><td>PDJ servis</td><td><b>${n(c.servis)}</b> <span class="small muted">budget ${c.bilan ? '' : 'à date '}≈ ${n(c.servisAttendus)}</span></td></tr>`,
+  ].join('');
+  const avis = c.ratio === null ? ''
+    : okRatio
+      ? `<div class="rule ok"><b>Le coût est couvert</b> par les ventes.${okCout ? '' : ' Mais chaque PDJ servi coûte plus que prévu : adaptez les quantités du buffet aux couverts prévus pour limiter les pertes.'}</div>`
+      : `<div class="rule bad"><b>Le coût n'est pas couvert</b> : les achats dépassent ${Math.round(c.ratioBudget)} % des ventes. Adaptez les quantités aux couverts prévus et limitez les pertes.</div>`;
+  return `<h3 style="margin:14px 0 6px">🧾 Coût matière — ${c.bilan ? 'bilan ' : ''}${esc(nomMois)}</h3>
+    <table class="t">${lignes}</table>${avis}`;
 }
 
 async function viewStart(st, etat){
