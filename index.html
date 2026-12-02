@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -1116,12 +1116,12 @@ function parseHash(){
   const [name, ...args] = h.split('/').map(decodeURIComponent);
   return { name: name || 'home', args };
 }
-const TAB_OF = { home:'home', phase:'home', verif:'home', clean:'clean', fiche:'clean', allerg:'allerg', memo:'memo', plus:'plus', charte:'plus', hist:'plus', settings:'plus', engage:'plus', config:'plus', feries:'plus' };
+const TAB_OF = { home:'home', phase:'home', verif:'home', clean:'clean', fiche:'clean', allerg:'allerg', memo:'memo', plus:'plus', charte:'plus', hist:'plus', settings:'plus', engage:'plus', config:'plus', feries:'plus', maternite:'plus' };
 async function render(keepScroll){
   route = parseHash();
   const y = window.scrollY;
   $$('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === TAB_OF[route.name]));
-  const views = { home:viewHome, phase:viewPhase, verif:viewVerif, clean:viewClean, fiche:viewFiche, allerg:viewAllerg, memo:viewMemo, plus:viewPlus, charte:viewCharte, hist:viewHist, settings:viewSettings, engage:viewEngagements, config:viewConfig, feries:viewFeries };
+  const views = { home:viewHome, phase:viewPhase, verif:viewVerif, clean:viewClean, fiche:viewFiche, allerg:viewAllerg, memo:viewMemo, plus:viewPlus, charte:viewCharte, hist:viewHist, settings:viewSettings, engage:viewEngagements, config:viewConfig, feries:viewFeries, maternite:viewMaternite };
   await (views[route.name] || viewHome)();
   window.scrollTo(0, keepScroll ? y : 0);
 }
@@ -2073,6 +2073,7 @@ async function viewPlus(){
       <a class="item" href="#/charte"><span><span class="t">📝 Engagement hygiène</span><br><span class="s">Lire la charte et la signer</span></span><span>›</span></a>
       <a class="item" href="#/engage"><span><span class="t">👥 Engagements signés</span><br><span class="s">Qui a signé, et quand</span></span><span>›</span></a>
       <a class="item" href="#/feries"><span><span class="t">📅 Jours fériés</span><br><span class="s">Calendrier belge ${Math.max(2027, +ymd().slice(0, 4))} et rappels J-2 / J-1</span></span><span>›</span></a>
+      <a class="item" href="#/maternite"><span><span class="t">🤰 Protection de la maternité</span><br><span class="s">Grossesse et allaitement : démarches, droits, contact Mensura</span></span><span>›</span></a>
       <a class="item" href="#/hist"><span><span class="t">🗂️ Services sur ce GSM</span><br><span class="s">Historique et rapports envoyés</span></span><span>›</span></a>
       <a class="item" href="#/config"><span><span class="t">📱 Installer sur un autre GSM</span><br><span class="s">QR code de l'app et de la configuration</span></span><span>›</span></a>
       <a class="item" href="#/settings"><span><span class="t">⚙️ Réglages</span><br><span class="s">Responsable : frigos, buffet, horaires, thermomètre, relais</span></span><span>›</span></a>
@@ -2144,6 +2145,37 @@ async function viewFeries(){
       <li>Travail un jour férié : repos compensatoire à prendre dans les 6 semaines. Jour férié qui tombe un jour de repos habituel (dimanche, jour off) : jour de remplacement. Voir le planning avec le responsable.</li></ul></div>
     <details class="acc"><summary>Autres jours (pas fériés pour l'hôtel)</summary><div><div class="items">${autres.map(f => `<div class="item"><span><span class="t">${esc(f.n)}</span><br><span class="s">${esc(dateLongue(f.d))} · ${esc(f.why)}</span></span></div>`).join('')}</div>
       <p class="small muted">Journée de travail normale pour l'hôtel ; écoles ou administrations fermées, l'affluence au PDJ peut changer.</p></div></details>`;
+}
+/* Fiche SIPPT « Protection de la maternité au travail » (version du 2 décembre 2026, à valider avec Mensura selon les risques du poste) */
+function viewMaternite(){
+  const src = [
+    ['SPF Emploi — Protection de la maternité (Code du bien-être, livre X, titre 5)', 'https://emploi.belgique.be/fr/themes/bien-etre-au-travail/organisation-de-travail-et-categories-specifiques-du-travailleurs-0?id=637'],
+    ['SPF Emploi — Congé de maternité (loi du 16 mars 1971 sur le travail)', 'https://emploi.belgique.be/fr/themes/jours-feries-et-conges/conge-de-maternite'],
+    ['Mensura — Protection de la maternité et allaitement au travail', 'https://www.mensura.be/fr/sante-physique/maternite-allaitement'],
+    ['INAMI — Écartement du travail', 'https://www.inami.fgov.be/fr/themes/grossesse-et-naissance/maternite/ecartement-du-travail']];
+  const ref = (...n) => ` <span class="small muted">[${n.join(', ')}]</span>`;
+  V.innerHTML = `<a href="#/plus" class="small muted">← Plus</a><h2>🤰 Protection de la maternité au travail</h2>
+    <p class="hint">Fiche pratique SIPPT · Belgique · 2 décembre 2026. Objectif : protéger la santé de la travailleuse et de son enfant pendant la grossesse et l'allaitement, tout en garantissant ses droits.</p>
+    <div class="card now"><div class="l">Enceinte ou allaitante ?</div><div class="t" style="font-size:1.05rem">Prévenez la direction dès que possible</div>
+      <div class="small" style="margin-top:4px">Au petit-déjeuner, certains gestes peuvent être à adapter (charges, produits de nettoyage, station debout, horaires). La direction contacte Mensura. Votre dossier médical reste confidentiel.</div></div>
+    <div class="card"><h3>1. Travailleuse — démarches et obligations</h3><ul class="tight">
+      <li><b>Informer l'employeur :</b> annoncer la grossesse dès que possible est recommandé pour activer les protections ; privilégier un certificat remis contre accusé de réception.</li>
+      <li><b>Certificat obligatoire :</b> transmettre la date présumée de l'accouchement au plus tard 7 semaines avant celle-ci (9 semaines en cas de naissance multiple).${ref(2)}</li>
+      <li><b>Examens prénataux :</b> prévenir l'employeur à l'avance, sauf force majeure, et fournir un justificatif si requis. L'absence rémunérée couvre le temps nécessaire lorsque l'examen ne peut se tenir hors horaire de travail.${ref(2)}</li>
+      <li><b>Prévention :</b> participer à l'évaluation de santé requise, respecter les mesures de protection et signaler les difficultés liées au poste. En cas d'écartement, introduire le dossier auprès de la mutuelle.${ref(1, 3, 4)}</li></ul></div>
+    <div class="card"><h3>2. Employeur — obligations légales</h3><ul class="tight">
+      <li><b>Anticiper :</b> évaluer les risques liés à la maternité avec le médecin du travail, informer le personnel et prévoir les mesures de prévention avant toute grossesse.${ref(1, 3)}</li>
+      <li><b>Dès l'annonce :</b> informer le médecin du travail (Mensura) ; organiser l'examen si le poste présente un risque. Supprimer immédiatement toute exposition interdite.${ref(1)}</li>
+      <li><b>Adapter le poste :</b> suivre les conclusions du médecin : aménager les conditions ou horaires, proposer un poste compatible ou, à défaut, suspendre le contrat (écartement). Déclarer à Fedris lorsque requis.${ref(1)}</li>
+      <li><b>Horaires et droits :</b> respecter l'interdiction de principe des heures supplémentaires et le droit de refus du travail de nuit durant les 8 semaines précédant l'accouchement (autres périodes sur certificat). Garantir les absences prénatales rémunérées et la non-discrimination.${ref(1, 2)}</li>
+      <li><b>Licenciement :</b> protection dès la connaissance de la grossesse jusqu'à un mois après la fin du congé postnatal, sauf motif étranger à la grossesse ou à l'accouchement.${ref(2)}</li></ul></div>
+    <div class="card"><h3>3. Application interne à l'hôtel</h3>
+      <p class="small" style="margin-top:-4px">Direction / SIPPT → vérifier les risques (charges, produits chimiques, station debout, horaires de nuit) → contacter Mensura → appliquer et documenter les mesures → organiser les formalités avec la mutuelle et le suivi de reprise si requis. Respecter la confidentialité médicale.</p>
+      <div class="items"><a class="item" href="mailto:planning.bru@mensura.be"><span><span class="t">✉️ Mensura</span><br><span class="s">planning.bru@mensura.be</span></span><span>›</span></a>
+        <a class="item" href="tel:+3225497012"><span><span class="t">📞 Mensura</span><br><span class="s">+32 2 549 70 12</span></span><span>›</span></a></div></div>
+    <details class="acc"><summary>4. Sources officielles et références</summary><div><ol class="tight">${src.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ol>
+      <p class="small muted">Liens ouverts dans le navigateur (connexion internet nécessaire).</p></div></details>
+    <p class="small muted" style="margin-top:12px">Adagio Access Brussels Delta · SIPPT · Document de synthèse interne · À valider avec Mensura selon les risques du poste.</p>`;
 }
 async function viewEngagements(){
   const etat = await getEtat(), loc = await Store.all('engagements');
