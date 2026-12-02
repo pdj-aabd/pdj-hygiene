@@ -755,6 +755,23 @@ async function marquerAvisVu(f, name){
   await Store.put('meta', m, 'avisFeries');
 }
 
+/* ---------- Messages de la direction à une personne ----------
+   Bandeau affiché sur ce GSM jusqu'à ce que la personne visée touche « ✅ C'est fait ».
+   « J'ai lu » et « C'est fait » sont tracés (nom + heure) dans le rapport de clôture du jour. */
+const URL_FORMATION_AFSCA = 'https://www.foodweb.favv-afsca.be/cva/elearning/hygiene/';
+const MESSAGES = [
+  { id:'afsca-hygiene-2026-12', pour:'Patricia', du:'2026-12-02', titre:'Formation hygiène AFSCA obligatoire',
+    texte:"La direction vous demande de suivre la formation en ligne de l'AFSCA « Bonnes pratiques d'hygiène en cuisine professionnelle ». Elle est obligatoire pour votre poste au petit-déjeuner. Gratuite, 3 à 4 heures, à votre rythme. Créez votre compte avec itsme ou votre carte d'identité, puis remettez l'attestation obtenue à la fin à la direction.",
+    lien:URL_FORMATION_AFSCA, lienTxt:'🎓 Ouvrir la formation', fait:"✅ Formation faite" }];
+const estPour = (m, name) => !!name && normName(name).split(' ')[0] === normName(m.pour).split(' ')[0];
+let MSG_LUS = {}; // copie en mémoire, lue par buildReport (synchrone)
+async function msgLus(){ MSG_LUS = (await Store.get('meta', 'messagesLus')) || {}; return MSG_LUS; }
+async function marquerMsg(m, name, etape){
+  const all = await msgLus();
+  all[m.id] = (all[m.id] || []).filter(x => x.etape !== etape).concat({ by:name, at:nowIso(), etape, titre:m.titre });
+  await Store.put('meta', all, 'messagesLus');
+}
+
 function toast(msg, err=false){
   const el = $('#toast'); el.textContent = msg; el.className = 'toast show' + (err ? ' err' : '');
   clearTimeout(toast._t); toast._t = setTimeout(() => el.className = 'toast', err ? 4200 : 2600);
@@ -1139,6 +1156,14 @@ async function banners(){
       ${navigator.onLine && s.relayUrl ? '<button class="btn small ghost" data-retry>Renvoyer</button>' : ''}</div>`;
   }
   if (s.thermoCalib && daysBetween(s.thermoCalib, nowIso()) > 365) h += `<div class="banner warn"><span><b>Thermomètre à contrôler</b> : dernier étalonnage le ${ymdFr(s.thermoCalib)} (plus de 12 mois).</span><a class="btn small ghost" href="#/memo/thermo">Comment</a></div>`;
+  const lus = await msgLus();
+  MESSAGES.filter(m => m.du <= ymd() && !(lus[m.id] || []).some(x => x.etape === 'fait')).forEach(m => {
+    const lu = (lus[m.id] || []).find(x => x.etape === 'lu');
+    h += `<div class="banner warn"><span><b>📢 Pour ${esc(m.pour)} : ${esc(m.titre)}</b><br>${esc(m.texte)}
+      ${lu ? `<br><span class="small">✓ Lu par ${esc(lu.by)} le ${fmt(lu.at)}</span>` : ''}</span>
+      <span class="row" style="gap:6px;flex-wrap:wrap">${m.lien ? `<a class="btn small ghost" href="${esc(m.lien)}" target="_blank" rel="noopener">${esc(m.lienTxt || 'Ouvrir')}</a>` : ''}
+      ${lu ? '' : `<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="lu">👍 J'ai lu</button>`}<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="fait">${esc(m.fait || "✅ C'est fait")}</button></span></div>`;
+  });
   const av = avisFeries(s);
   if (av.length){
     const vus = await avisVus();
@@ -1159,6 +1184,15 @@ function wireBanners(){
     if (!name) return toast('Choisissez d\'abord votre nom (« Qui fait le petit-déjeuner ? »)', true);
     const f = avisFeries(await getSettings()).find(x => avisKey(x) === btn.dataset.avis); if (!f) return;
     await marquerAvisVu(f, name); toast(`Merci ${name.split(' ')[0]} : avis noté`); render(true);
+  });
+  $$('[data-msg]').forEach(btn => btn.onclick = async () => {
+    const m = MESSAGES.find(x => x.id === btn.dataset.msg); if (!m) return;
+    const name = (S && S.operator) || pick.name;
+    if (!name) return toast(`${m.pour} : choisissez d'abord votre nom (« Qui fait le petit-déjeuner ? »)`, true);
+    if (!estPour(m, name)) return toast(`Ce message est pour ${m.pour} : c'est elle qui doit le confirmer`, true);
+    if (btn.dataset.etape === 'fait' && !confirm(`${name} : confirmez-vous avoir terminé la formation ?`)) return;
+    await marquerMsg(m, name, btn.dataset.etape);
+    toast(btn.dataset.etape === 'fait' ? `Merci ${name.split(' ')[0]} ! Pensez à remettre l'attestation.` : `Merci ${name.split(' ')[0]} : message noté`); render(true);
   });
 }
 
@@ -1849,7 +1883,7 @@ async function viewCloture(st, etat){
     if (sig.isEmpty()) return toast('Signature obligatoire', true);
     if (!confirm('Clôturer le service ? Il ne sera plus modifiable.')) return;
     S.signature = sig.toPng(); S.closedAt = nowIso();
-    await avisVus();
+    await avisVus(); await msgLus();
     const report = buildReport(st, etat, nf, dueNotDone);
     S.report = report;
     await saveS();
@@ -1881,6 +1915,9 @@ function buildReport(st, etat, nf, dueNotDone){
   // Avis « jour férié » lus aujourd'hui sur ce GSM (J-2 / J-1) : trace que le personnel a été prévenu
   Object.values(AVIS_VUS || {}).flat().filter(x => x.at && ymd(x.at) === S.date)
     .forEach(x => checks.push({ k:'ferie.' + x.d + '.J' + x.j, phase:'Jour férié', label:`Avis J-${x.j} : ${x.n} (${ymdFr(x.d)}) lu`, status:'Fait', at:x.at, by:x.by, pre:false }));
+  // Messages de la direction lus ou terminés aujourd'hui sur ce GSM
+  Object.entries(MSG_LUS || {}).forEach(([id, l]) => l.filter(x => x.at && ymd(x.at) === S.date)
+    .forEach(x => checks.push({ k:'msg.' + id + '.' + x.etape, phase:'Message direction', label:`${x.titre} : ${x.etape === 'fait' ? 'terminé (attestation à remettre)' : 'message lu'}`, status:'Fait', at:x.at, by:x.by, pre:false })));
   const periodic = dueToday(etat).map(x => { const v = S.periodic[x.p.k]; return { k:x.p.k, t:x.p.t, freq:FREQ[x.p.f].l, status:v ? 'Fait' : 'Non fait', at:v ? v.at : '', by:v ? v.by : '', pre:!!(v && v.pre) }; });
   const losses = [];
   LOSSES.forEach(([g, u, list]) => list.forEach(n => { if (S.losses[n]) losses.push({ p:n, q:S.losses[n], u, m:'Non consommé' }); }));
@@ -2153,7 +2190,14 @@ function viewMaternite(){
     ['SPF Emploi — Congé de maternité (loi du 16 mars 1971 sur le travail)', 'https://emploi.belgique.be/fr/themes/jours-feries-et-conges/conge-de-maternite'],
     ['Mensura — Protection de la maternité et allaitement au travail', 'https://www.mensura.be/fr/sante-physique/maternite-allaitement'],
     ['INAMI — Écartement du travail', 'https://www.inami.fgov.be/fr/themes/grossesse-et-naissance/maternite/ecartement-du-travail']];
-  const ref = (...n) => ` <span class="small muted">[${n.join(', ')}]</span>`;
+  const mens = [ /* [nom, fonction, e-mail, téléphone ('' = non renseigné)] */
+    ['Alina Raets', 'Planificateur du médecin', 'planning.bru@mensura.be', '+32 2 549 70 12'],
+    ['Barbara Ehlermann', 'Médecin', 'barbara.ehlermann@mensura.be', '+32 473 73 29 35'],
+    ['Gestionnaire dossier Bruxelles', 'Gestionnaire de dossier · responsable facturation', 'Brussel@mensura.be', '+32 2 549 70 85'],
+    ['Jennifer Keyaerts', 'Conseiller en prévention — Psychologie', 'jennifer.keyaerts@mensura.be', ''],
+    ['Tom Van Lysebeth', 'Planning visites en entreprise APA', 'planning.bru@mensura.be', ''],
+    ['Alexandra Leroux', "Visiteur de l'entreprise", 'alexandra.leroux@mensura.be', '']];
+  const ref = (...n) =>` <span class="small muted">[${n.join(', ')}]</span>`;
   V.innerHTML = `<a href="#/plus" class="small muted">← Plus</a><h2>🤰 Protection de la maternité au travail</h2>
     <p class="hint">Fiche pratique SIPPT · Belgique · 2 décembre 2026. Objectif : protéger la santé de la travailleuse et de son enfant pendant la grossesse et l'allaitement, tout en garantissant ses droits.</p>
     <div class="card now"><div class="l">Enceinte ou allaitante ?</div><div class="t" style="font-size:1.05rem">Prévenez la direction dès que possible</div>
@@ -2171,8 +2215,9 @@ function viewMaternite(){
       <li><b>Licenciement :</b> protection dès la connaissance de la grossesse jusqu'à un mois après la fin du congé postnatal, sauf motif étranger à la grossesse ou à l'accouchement.${ref(2)}</li></ul></div>
     <div class="card"><h3>3. Application interne à l'hôtel</h3>
       <p class="small" style="margin-top:-4px">Direction / SIPPT → vérifier les risques (charges, produits chimiques, station debout, horaires de nuit) → contacter Mensura → appliquer et documenter les mesures → organiser les formalités avec la mutuelle et le suivi de reprise si requis. Respecter la confidentialité médicale.</p>
-      <div class="items"><a class="item" href="mailto:planning.bru@mensura.be"><span><span class="t">✉️ Mensura</span><br><span class="s">planning.bru@mensura.be</span></span><span>›</span></a>
-        <a class="item" href="tel:+3225497012"><span><span class="t">📞 Mensura</span><br><span class="s">+32 2 549 70 12</span></span><span>›</span></a></div></div>
+      <h3 style="margin-top:14px">📇 Contacts Mensura</h3>
+      <div class="items">${mens.map(([n, f, m, t]) => `<div class="item" style="grid-template-columns:1fr"><span><span class="t">${esc(n)}</span><br><span class="s">${esc(f)}</span></span>
+        <span class="row" style="gap:6px;flex-wrap:wrap"><a class="btn small ghost" href="mailto:${esc(m)}">✉️ ${esc(m)}</a>${t ? `<a class="btn small ghost" href="tel:${esc(t.replace(/\s/g, ''))}">📞 ${esc(t)}</a>` : '<span class="small muted">Téléphone non renseigné</span>'}</span></div>`).join('')}</div></div>
     <details class="acc"><summary>4. Sources officielles et références</summary><div><ol class="tight">${src.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ol>
       <p class="small muted">Liens ouverts dans le navigateur (connexion internet nécessaire).</p></div></details>
     <p class="small muted" style="margin-top:12px">Adagio Access Brussels Delta · SIPPT · Document de synthèse interne · À valider avec Mensura selon les risques du poste.</p>`;
