@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -762,6 +762,7 @@ const URL_FORMATION_AFSCA = 'https://www.foodweb.favv-afsca.be/cva/elearning/hyg
 const MESSAGES = [
   { id:'afsca-hygiene-2026-12', pour:'Patricia', du:'2026-12-02', titre:'Formation hygiène AFSCA obligatoire',
     texte:"La direction vous demande de suivre la formation en ligne de l'AFSCA « Bonnes pratiques d'hygiène en cuisine professionnelle ». Elle est obligatoire pour votre poste au petit-déjeuner. Gratuite, 3 à 4 heures, à votre rythme. Créez votre compte avec itsme ou votre carte d'identité, puis remettez l'attestation obtenue à la fin à la direction.",
+    consigne:"⚠️ Ouvrez le lien avec Microsoft Edge : avec un autre navigateur, la page ne s'ouvre pas. Si le bouton ouvre un autre navigateur, copiez le lien et collez-le dans Edge.",
     lien:URL_FORMATION_AFSCA, lienTxt:'🎓 Ouvrir la formation', fait:"✅ Formation faite" }];
 const estPour = (m, name) => !!name && normName(name).split(' ')[0] === normName(m.pour).split(' ')[0];
 let MSG_LUS = {}; // copie en mémoire, lue par buildReport (synchrone)
@@ -1160,8 +1161,10 @@ async function banners(){
   MESSAGES.filter(m => m.du <= ymd() && !(lus[m.id] || []).some(x => x.etape === 'fait')).forEach(m => {
     const lu = (lus[m.id] || []).find(x => x.etape === 'lu');
     h += `<div class="banner warn"><span><b>📢 Pour ${esc(m.pour)} : ${esc(m.titre)}</b><br>${esc(m.texte)}
-      ${lu ? `<br><span class="small">✓ Lu par ${esc(lu.by)} le ${fmt(lu.at)}</span>` : ''}</span>
-      <span class="row" style="gap:6px;flex-wrap:wrap">${m.lien ? `<a class="btn small ghost" href="${esc(m.lien)}" target="_blank" rel="noopener">${esc(m.lienTxt || 'Ouvrir')}</a>` : ''}
+      ${m.consigne ? `<br><b>${esc(m.consigne)}</b>` : ''}
+      ${m.lien ? `<br>Lien : <span style="word-break:break-all;user-select:all">${esc(m.lien)}</span>` : ''}
+      ${lu ?`<br><span class="small">✓ Lu par ${esc(lu.by)} le ${fmt(lu.at)}</span>` : ''}</span>
+      <span class="row" style="gap:6px;flex-wrap:wrap">${m.lien ? `<a class="btn small ghost" href="${esc(m.lien)}" target="_blank" rel="noopener">${esc(m.lienTxt || 'Ouvrir')}</a><button class="btn small ghost" data-copie="${esc(m.lien)}">📋 Copier le lien</button>` : ''}
       ${lu ? '' : `<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="lu">👍 J'ai lu</button>`}<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="fait">${esc(m.fait || "✅ C'est fait")}</button></span></div>`;
   });
   const av = avisFeries(s);
@@ -1184,6 +1187,12 @@ function wireBanners(){
     if (!name) return toast('Choisissez d\'abord votre nom (« Qui fait le petit-déjeuner ? »)', true);
     const f = avisFeries(await getSettings()).find(x => avisKey(x) === btn.dataset.avis); if (!f) return;
     await marquerAvisVu(f, name); toast(`Merci ${name.split(' ')[0]} : avis noté`); render(true);
+  });
+  $$('[data-copie]').forEach(btn => btn.onclick = async () => {
+    const t = btn.dataset.copie;
+    try { await navigator.clipboard.writeText(t); }
+    catch(e){ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch(_){} a.remove(); }
+    toast('Lien copié : collez-le dans Microsoft Edge');
   });
   $$('[data-msg]').forEach(btn => btn.onclick = async () => {
     const m = MESSAGES.find(x => x.id === btn.dataset.msg); if (!m) return;
