@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -763,13 +763,18 @@ const MESSAGES = [
   { id:'afsca-hygiene-2026-12', pour:'Patricia', du:'2026-12-02', titre:'Formation hygiène AFSCA obligatoire',
     texte:"La direction vous demande de suivre la formation en ligne de l'AFSCA « Bonnes pratiques d'hygiène en cuisine professionnelle ». Elle est obligatoire pour votre poste au petit-déjeuner. Gratuite, 3 à 4 heures, à votre rythme. Créez votre compte avec itsme ou votre carte d'identité, puis remettez l'attestation obtenue à la fin à la direction.",
     consigne:"⚠️ Ouvrez le lien avec Microsoft Edge : avec un autre navigateur, la page ne s'ouvre pas. Si le bouton ouvre un autre navigateur, copiez le lien et collez-le dans Edge.",
-    lien:URL_FORMATION_AFSCA, lienTxt:'🎓 Ouvrir la formation', fait:"✅ Formation faite" }];
+    lien:URL_FORMATION_AFSCA, lienTxt:'🎓 Ouvrir la formation', fait:"✅ Formation faite",
+    question:'confirmez-vous avoir terminé la formation ?', merci:"Pensez à remettre l'attestation.", rapport:'terminé (attestation à remettre)' },
+  { id:'wifi-tablette-2026-12', pour:'Patricia', du:'2026-12-04', titre:'Wi-Fi de la tablette à vérifier chaque jour',
+    texte:"Le Wi-Fi de l'hôtel demande de valider la connexion toutes les 24 heures. Sans connexion, le rapport du petit-déjeuner reste bloqué sur la tablette et la direction ne le reçoit pas (c'est arrivé le 04/12). Au début de chaque service : ouvrez une page internet sur la tablette et, si la page de connexion du Wi-Fi s'affiche, acceptez-la. Après la clôture, si le bandeau « envoi(s) en attente » apparaît, touchez « Renvoyer » une fois la connexion revenue.",
+    fait:"✅ Compris, je vérifie chaque jour",
+    question:'confirmez-vous vérifier le Wi-Fi de la tablette à chaque service ?', merci:'Bon service !', rapport:'consigne comprise' }];
 const estPour = (m, name) => !!name && normName(name).split(' ')[0] === normName(m.pour).split(' ')[0];
 let MSG_LUS = {}; // copie en mémoire, lue par buildReport (synchrone)
 async function msgLus(){ MSG_LUS = (await Store.get('meta', 'messagesLus')) || {}; return MSG_LUS; }
 async function marquerMsg(m, name, etape){
   const all = await msgLus();
-  all[m.id] = (all[m.id] || []).filter(x => x.etape !== etape).concat({ by:name, at:nowIso(), etape, titre:m.titre });
+  all[m.id] = (all[m.id] || []).filter(x => x.etape !== etape).concat({ by:name, at:nowIso(), etape, titre:m.titre, rapport:m.rapport || '' });
   await Store.put('meta', all, 'messagesLus');
 }
 
@@ -1199,9 +1204,9 @@ function wireBanners(){
     const name = (S && S.operator) || pick.name;
     if (!name) return toast(`${m.pour} : choisissez d'abord votre nom (« Qui fait le petit-déjeuner ? »)`, true);
     if (!estPour(m, name)) return toast(`Ce message est pour ${m.pour} : c'est elle qui doit le confirmer`, true);
-    if (btn.dataset.etape === 'fait' && !confirm(`${name} : confirmez-vous avoir terminé la formation ?`)) return;
+    if (btn.dataset.etape === 'fait' && !confirm(`${name} : ${m.question || 'confirmez-vous ?'}`)) return;
     await marquerMsg(m, name, btn.dataset.etape);
-    toast(btn.dataset.etape === 'fait' ? `Merci ${name.split(' ')[0]} ! Pensez à remettre l'attestation.` : `Merci ${name.split(' ')[0]} : message noté`); render(true);
+    toast(btn.dataset.etape === 'fait' ? `Merci ${name.split(' ')[0]} ! ${m.merci || ''}` : `Merci ${name.split(' ')[0]} : message noté`); render(true);
   });
 }
 
@@ -1926,7 +1931,7 @@ function buildReport(st, etat, nf, dueNotDone){
     .forEach(x => checks.push({ k:'ferie.' + x.d + '.J' + x.j, phase:'Jour férié', label:`Avis J-${x.j} : ${x.n} (${ymdFr(x.d)}) lu`, status:'Fait', at:x.at, by:x.by, pre:false }));
   // Messages de la direction lus ou terminés aujourd'hui sur ce GSM
   Object.entries(MSG_LUS || {}).forEach(([id, l]) => l.filter(x => x.at && ymd(x.at) === S.date)
-    .forEach(x => checks.push({ k:'msg.' + id + '.' + x.etape, phase:'Message direction', label:`${x.titre} : ${x.etape === 'fait' ? 'terminé (attestation à remettre)' : 'message lu'}`, status:'Fait', at:x.at, by:x.by, pre:false })));
+    .forEach(x => checks.push({ k:'msg.' + id + '.' + x.etape, phase:'Message direction', label:`${x.titre} : ${x.etape === 'fait' ? (x.rapport || 'terminé (attestation à remettre)') : 'message lu'}`, status:'Fait', at:x.at, by:x.by, pre:false })));
   const periodic = dueToday(etat).map(x => { const v = S.periodic[x.p.k]; return { k:x.p.k, t:x.p.t, freq:FREQ[x.p.f].l, status:v ? 'Fait' : 'Non fait', at:v ? v.at : '', by:v ? v.by : '', pre:!!(v && v.pre) }; });
   const losses = [];
   LOSSES.forEach(([g, u, list]) => list.forEach(n => { if (S.losses[n]) losses.push({ p:n, q:S.losses[n], u, m:'Non consommé' }); }));
