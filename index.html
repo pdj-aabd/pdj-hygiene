@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.8.2';
+const APP_VERSION = '1.9.0';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -756,8 +756,10 @@ async function marquerAvisVu(f, name){
 }
 
 /* ---------- Messages de la direction à une personne ----------
-   Bandeau affiché sur ce GSM jusqu'à ce que la personne visée touche « ✅ C'est fait ».
-   « J'ai lu » et « C'est fait » sont tracés (nom + heure) dans le rapport de clôture du jour. */
+   Deux sources : MESSAGES ci-dessous (écrits dans l'app) et l'onglet « Messages » du registre (Google Sheet),
+   reçu avec l'état partagé du relais : pour ces derniers, plus besoin de republier l'app.
+   Bandeau affiché jusqu'à ce que la personne visée touche le bouton final ; tracé (nom + heure) dans le rapport de clôture du jour.
+   Un message du registre confirmé repart au relais (kind 'message_lu') : nom et heure dans l'onglet + mail. */
 const URL_FORMATION_AFSCA = 'https://www.foodweb.favv-afsca.be/cva/elearning/hygiene/';
 const MESSAGES = [
   { id:'afsca-hygiene-2026-12', pour:'Patricia', du:'2026-12-02', titre:'Formation hygiène AFSCA obligatoire',
@@ -769,7 +771,17 @@ const MESSAGES = [
     texte:"Le Wi-Fi de l'hôtel demande de valider la connexion toutes les 24 heures. Sans connexion, le rapport du petit-déjeuner reste bloqué sur la tablette et la direction ne le reçoit pas (c'est arrivé le 04/12). Au début de chaque service : ouvrez une page internet sur la tablette et, si la page de connexion du Wi-Fi s'affiche, acceptez-la. Après la clôture, si le bandeau « envoi(s) en attente » apparaît, touchez « Renvoyer » une fois la connexion revenue.",
     fait:"✅ Compris, je vérifie chaque jour",
     question:'confirmez-vous vérifier le Wi-Fi de la tablette à chaque service ?', merci:'Bon service !', rapport:'consigne comprise' }];
-const estPour = (m, name) => !!name && normName(name).split(' ')[0] === normName(m.pour).split(' ')[0];
+const POUR_TOUS = /^(tous|toutes|tout le monde|equipe|l'equipe|equipe pdj)$/;
+const pourTous = m => POUR_TOUS.test(normName(m.pour));
+const estPour = (m, name) => !!name && (pourTous(m) || normName(name).split(' ')[0] === normName(m.pour).split(' ')[0]);
+// Messages à afficher : ceux de l'app + ceux du registre (dernière copie reçue du relais)
+function messagesAffiches(etat){
+  const reg = ((etat && etat.data && etat.data.messages) || []).filter(m => m && m.id && (m.titre || m.texte)).map(m => ({
+    id:String(m.id), pour:String(m.pour || 'Tous'), titre:String(m.titre || 'Message de la direction'), texte:String(m.texte || ''),
+    lien:/^https?:\/\/\S+$/.test(m.lien || '') ? m.lien : '', lienTxt:'🔗 Ouvrir le lien', du:'',
+    fait:String(m.bouton || '') || "👍 J'ai lu", merci:'Message confirmé.', rapport:'message confirmé', registre:true }));
+  return MESSAGES.concat(reg);
+}
 let MSG_LUS = {}; // copie en mémoire, lue par buildReport (synchrone)
 async function msgLus(){ MSG_LUS = (await Store.get('meta', 'messagesLus')) || {}; return MSG_LUS; }
 async function marquerMsg(m, name, etape){
@@ -1090,7 +1102,9 @@ async function fetchEtat(){
     const handover = [remote.handover, local.handover].filter(Boolean).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0] || null;
     // Prévision PDJ (Opera) : absente de la réponse = on garde la dernière reçue
     const prevision = previsionValide(remote.prevision) ? remote.prevision : local.prevision || null;
-    await Store.put('meta', { at: nowIso(), data: { engagements: remote.engagements || [], periodic, handover, prevision } }, 'etat');
+    // Messages du registre : liste absente (ancien relais) ou illisible (null) = on garde la dernière reçue
+    const messages = Array.isArray(remote.messages) ? remote.messages : local.messages || [];
+    await Store.put('meta', { at: nowIso(), data: { engagements: remote.engagements || [], periodic, handover, prevision, messages } }, 'etat');
   } catch(e){ /* hors ligne ou relais indisponible : on garde la copie locale */ }
 }
 window.addEventListener('online', () => { refreshChrome(); flushOutbox(); fetchEtat().then(rerenderSoft); });
@@ -1163,14 +1177,14 @@ async function banners(){
   }
   if (s.thermoCalib && daysBetween(s.thermoCalib, nowIso()) > 365) h += `<div class="banner warn"><span><b>Thermomètre à contrôler</b> : dernier étalonnage le ${ymdFr(s.thermoCalib)} (plus de 12 mois).</span><a class="btn small ghost" href="#/memo/thermo">Comment</a></div>`;
   const lus = await msgLus();
-  MESSAGES.filter(m => m.du <= ymd() && !(lus[m.id] || []).some(x => x.etape === 'fait')).forEach(m => {
+  messagesAffiches(await getEtat()).filter(m => (m.du || '') <= ymd() && !(lus[m.id] || []).some(x => x.etape === 'fait')).forEach(m => {
     const lu = (lus[m.id] || []).find(x => x.etape === 'lu');
-    h += `<div class="banner warn"><span><b>📢 Pour ${esc(m.pour)} : ${esc(m.titre)}</b><br>${esc(m.texte)}
+    h += `<div class="banner warn"><span><b>📢 ${pourTous(m) ? 'Pour toute l’équipe' : 'Pour ' + esc(m.pour)} : ${esc(m.titre)}</b><br>${esc(m.texte)}
       ${m.consigne ? `<br><b>${esc(m.consigne)}</b>` : ''}
       ${m.lien ? `<br>Lien : <span style="word-break:break-all;user-select:all">${esc(m.lien)}</span>` : ''}
       ${lu ?`<br><span class="small">✓ Lu par ${esc(lu.by)} le ${fmt(lu.at)}</span>` : ''}</span>
-      <span class="row" style="gap:6px;flex-wrap:wrap">${m.lien ? `<a class="btn small ghost" href="${esc(m.lien)}" target="_blank" rel="noopener">${esc(m.lienTxt || 'Ouvrir')}</a><button class="btn small ghost" data-copie="${esc(m.lien)}">📋 Copier le lien</button>` : ''}
-      ${lu ? '' : `<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="lu">👍 J'ai lu</button>`}<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="fait">${esc(m.fait || "✅ C'est fait")}</button></span></div>`;
+      <span class="row" style="gap:6px;flex-wrap:wrap">${m.lien ? `<a class="btn small ghost" href="${esc(m.lien)}" target="_blank" rel="noopener">${esc(m.lienTxt || 'Ouvrir')}</a>${m.registre ? '' : `<button class="btn small ghost" data-copie="${esc(m.lien)}">📋 Copier le lien</button>`}` : ''}
+      ${lu || m.registre ? '' : `<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="lu">👍 J'ai lu</button>`}<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="fait">${esc(m.fait || "✅ C'est fait")}</button></span></div>`;
   });
   const av = avisFeries(s);
   if (av.length){
@@ -1200,12 +1214,13 @@ function wireBanners(){
     toast('Lien copié : collez-le dans Microsoft Edge');
   });
   $$('[data-msg]').forEach(btn => btn.onclick = async () => {
-    const m = MESSAGES.find(x => x.id === btn.dataset.msg); if (!m) return;
+    const m = messagesAffiches(await getEtat()).find(x => x.id === btn.dataset.msg); if (!m) return;
     const name = (S && S.operator) || pick.name;
-    if (!name) return toast(`${m.pour} : choisissez d'abord votre nom (« Qui fait le petit-déjeuner ? »)`, true);
+    if (!name) return toast(`${pourTous(m) ? '' : m.pour + ' : '}choisissez d'abord votre nom (« Qui fait le petit-déjeuner ? »)`, true);
     if (!estPour(m, name)) return toast(`Ce message est pour ${m.pour} : c'est elle qui doit le confirmer`, true);
-    if (btn.dataset.etape === 'fait' && !confirm(`${name} : ${m.question || 'confirmez-vous ?'}`)) return;
+    if (btn.dataset.etape === 'fait' && m.question && !confirm(`${name} : ${m.question}`)) return;
     await marquerMsg(m, name, btn.dataset.etape);
+    if (m.registre && btn.dataset.etape === 'fait') queue('message_lu', { message:{ id:m.id, titre:m.titre, pour:m.pour, by:name, at:nowIso() } });
     toast(btn.dataset.etape === 'fait' ? `Merci ${name.split(' ')[0]} ! ${m.merci || ''}` : `Merci ${name.split(' ')[0]} : message noté`); render(true);
   });
 }
@@ -1251,7 +1266,8 @@ async function viewHome(){
     }).join('')}</div>
     ${previsionCarte(etat)}
     ${objectifCarte(etat)}
-    <button class="btn block danger" style="margin-top:16px" data-signal>⚠️ Signaler un problème</button>`;
+    <button class="btn block danger" style="margin-top:16px" data-signal>⚠️ Signaler un problème</button>
+    <button class="btn block ghost" style="margin-top:8px" data-msgdir>✉️ Message à la direction</button>`;
   wireBanners();
   $('[data-signal]').onclick = () => openSignal();
   $('[data-handoff]').onclick = () => openHandoff();
@@ -1421,7 +1437,8 @@ async function viewStart(st, etat){
       ${ho.missing && ho.missing.length ? `<p class="small"><b>Manquants signalés :</b> ${esc(ho.missing.join(', '))}</p>` : ''}
       ${ho.ecarts && ho.ecarts.length ? `<div class="rule bad"><b>Écarts du service précédent :</b><ul class="tight">${ho.ecarts.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
       ${ho.nonFait && ho.nonFait.length ? `<p class="small"><b>Non fait :</b> ${esc(ho.nonFait.join(' ; '))}</p>` : ''}</div>` : ''}
-    ${due.length ? `<div class="card"><h3>🧽 Nettoyages périodiques à prévoir</h3><ul class="tight">${due.map(x => `<li>${esc(x.p.t)} ${x.late ? '<span class="pill p-late">En retard</span>' : ''}</li>`).join('')}</ul><p class="small muted">À cocher pendant la phase « Nettoyage ».</p></div>` : ''}`;
+    ${due.length ? `<div class="card"><h3>🧽 Nettoyages périodiques à prévoir</h3><ul class="tight">${due.map(x => `<li>${esc(x.p.t)} ${x.late ? '<span class="pill p-late">En retard</span>' : ''}</li>`).join('')}</ul><p class="small muted">À cocher pendant la phase « Nettoyage ».</p></div>` : ''}
+    <button class="btn block ghost" style="margin-top:14px" data-msgdir>✉️ Message à la direction <span class="muted small">(texte, photos)</span></button>`;
   wireBanners();
   bindChips(V, 'who', v => { pick.name = v; render(true); });
   const add = () => { const v = $('#newname').value.trim(); if (v.split(/\s+/).length < 2) return toast('Prénom et nom, s\'il vous plaît', true); pick.name = v; render(true); };
@@ -1745,6 +1762,40 @@ function openSignal(){
     closeSheet();
     await addEcart({ ctx:'signal', cat, obj, val:'', verdict:'Signalé', note:con, action:act || 'À traiter par le responsable', photo, direct:true });
     render(true);
+  };
+}
+
+/* ---------- Message à la direction (texte + photos) ---------- */
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-msgdir]'); if (b){ e.preventDefault(); openMsgDirection(); } });
+async function openMsgDirection(){
+  const photos = [], names = await staffNames(), moi = (S && S.operator) || pick.name || '';
+  $('#sheet').innerHTML = `<div class="sheet-bg"><div class="sheet"><div class="sheet-head"><h3 style="margin:0">✉️ Message à la direction</h3><button class="btn small ghost" data-close>✕</button></div>
+    <p class="muted small">Une info, une question, une demande, une photo à montrer : la direction le reçoit par mail. Un problème d'hygiène ou de sécurité : utilisez plutôt « ⚠️ Signaler un problème ».</p>
+    <label class="f">De la part de</label>${names.length ? chips('de', names, moi) : ''}
+    <input class="inp" id="mde" value="${esc(moi)}" placeholder="Prénom et nom"${names.length ? ' style="margin-top:6px"' : ''}>
+    <label class="f">Votre message</label><textarea class="inp" id="mtxt" rows="4" placeholder="ex. il manque du lait d'avoine, la machine à jus fuit, une idée pour le buffet…"></textarea>
+    <button class="btn small ghost" id="mphoto" style="margin-top:10px">📷 Ajouter une photo <span class="muted">(facultatif, 3 maximum)</span></button>
+    <div class="thumbs" id="mthumb"></div><p class="small muted" id="mthumbh" hidden>Toucher une photo pour la retirer.</p>
+    <button class="btn block primary" style="margin-top:14px" id="msend">Envoyer à la direction</button></div></div>`;
+  const sh = $('#sheet');
+  $('[data-close]', sh).onclick = closeSheet;
+  if (names.length) bindChips(sh, 'de', v => { $('#mde').value = v; });
+  const vignettes = () => {
+    $('#mthumb').innerHTML = photos.map((p, i) => `<img src="${p}" alt="Photo ${i + 1}" data-suppr="${i}">`).join('');
+    $('#mthumbh').hidden = !photos.length; $('#mphoto').disabled = photos.length >= 3;
+  };
+  $('#mphoto').onclick = async () => { const p = await takePhoto(); if (p && photos.length < 3){ photos.push(p); vignettes(); } };
+  $('#mthumb').onclick = e => { const i = e.target.dataset && e.target.dataset.suppr; if (i !== undefined && confirm('Retirer cette photo ?')){ photos.splice(+i, 1); vignettes(); } };
+  $('#msend').onclick = async () => {
+    const de = $('#mde').value.trim(), texte = $('#mtxt').value.trim();
+    if (!de) return toast('Indiquez votre nom', true);
+    if (!texte && !photos.length) return toast('Écrivez un message ou ajoutez une photo', true);
+    const at = nowIso(), quand = ymd() + ' ' + new Date().toTimeString().slice(0, 5).replace(':', 'h');
+    const att = photos.map((p, i) => ({ name:`Message ${de} ${quand} photo ${i + 1}.jpg`, mime:'image/jpeg', data:p.split(',')[1] }));
+    closeSheet();
+    await queue('message_equipe', { message:{ de, texte, at, photos:photos.length, service: S ? S.id : '' } }, att);
+    await rememberName(de);
+    toast(navigator.onLine ? 'Message envoyé à la direction ✓' : 'Message enregistré : il partira dès le retour du Wi-Fi');
   };
 }
 
@@ -2121,6 +2172,7 @@ async function viewPlus(){
   const ob = await Store.all('outbox');
   V.innerHTML = await banners() + `<h2>☰ Plus</h2>
     <div class="items">
+      <a class="item" href="#/plus" data-msgdir><span><span class="t">✉️ Message à la direction</span><br><span class="s">Une info, une demande, des photos : la direction reçoit un mail</span></span><span>›</span></a>
       <a class="item" href="#/charte"><span><span class="t">📝 Engagement hygiène</span><br><span class="s">Lire la charte et la signer</span></span><span>›</span></a>
       <a class="item" href="#/engage"><span><span class="t">👥 Engagements signés</span><br><span class="s">Qui a signé, et quand</span></span><span>›</span></a>
       <a class="item" href="#/feries"><span><span class="t">📅 Jours fériés</span><br><span class="s">Calendrier belge ${Math.max(2027, +ymd().slice(0, 4))} et rappels J-2 / J-1</span></span><span>›</span></a>
