@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.10.0';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -770,9 +770,23 @@ const MESSAGES = [
   { id:'wifi-tablette-2026-12', pour:'Patricia', du:'2026-12-04', titre:'Wi-Fi de la tablette à vérifier chaque jour',
     texte:"Le Wi-Fi de l'hôtel demande de valider la connexion toutes les 24 heures. Sans connexion, le rapport du petit-déjeuner reste bloqué sur la tablette et la direction ne le reçoit pas (c'est arrivé le 04/12). Au début de chaque service : ouvrez une page internet sur la tablette et, si la page de connexion du Wi-Fi s'affiche, acceptez-la. Après la clôture, si le bandeau « envoi(s) en attente » apparaît, touchez « Renvoyer » une fois la connexion revenue.",
     fait:"✅ Compris, je vérifie chaque jour",
-    question:'confirmez-vous vérifier le Wi-Fi de la tablette à chaque service ?', merci:'Bon service !', rapport:'consigne comprise' }];
+    question:'confirmez-vous vérifier le Wi-Fi de la tablette à chaque service ?', merci:'Bon service !', rapport:'consigne comprise' },
+  { id:'messages-weekend-2026-12', pour:'Patricia', du:'2026-12-07', simple:true, titre:'Nouveau : laisser un message à l’équipe du week-end',
+    texte:"Vous pouvez maintenant laisser un message à l'équipe du week-end : toute personne qui fait le petit-déjeuner le samedi ou le dimanche le verra. Touchez « ✉️ Envoyer un message » (écran d'accueil ou menu Plus), choisissez « Équipe du week-end » (ou le prénom d'un collègue), écrivez votre message et envoyez. Il s'affiche dans l'app le samedi et le dimanche, et chaque personne le confirme. Les photos restent réservées aux messages pour la direction.",
+    fait:"👍 J'ai compris", merci:'Merci !', rapport:'info lue' }];
 const POUR_TOUS = /^(tous|toutes|tout le monde|equipe|l'equipe|equipe pdj)$/;
-const pourTous = m => POUR_TOUS.test(normName(m.pour));
+const POUR_WE = /^(week-?end|we|equipe (du )?week-?end|etudiants?( du week-?end)?)$/;
+const pourWeekend = m => POUR_WE.test(normName(m.pour));
+const pourTous = m => POUR_TOUS.test(normName(m.pour)) || pourWeekend(m);
+const pourLabel = m => pourWeekend(m) ? 'Pour l’équipe du week-end' : POUR_TOUS.test(normName(m.pour)) ? 'Pour toute l’équipe' : 'Pour ' + m.pour;
+// Déjà confirmé ? Message de groupe : par la personne qui utilise l'app (tablette partagée) ; sinon : par n'importe qui
+const memePrenom = (a, b) => !!a && !!b && normName(a).split(' ')[0] === normName(b).split(' ')[0];
+function msgFait(m, lus){
+  const faits = (lus[m.id] || []).filter(x => x.etape === 'fait');
+  if (!pourTous(m)) return faits.length > 0;
+  const name = (S && S.operator) || pick.name;
+  return !!name && faits.some(x => memePrenom(x.by, name));
+}
 const estPour = (m, name) => !!name && (pourTous(m) || normName(name).split(' ')[0] === normName(m.pour).split(' ')[0]);
 // Messages à afficher : ceux de l'app + ceux du registre (dernière copie reçue du relais)
 function messagesAffiches(etat){
@@ -786,7 +800,7 @@ let MSG_LUS = {}; // copie en mémoire, lue par buildReport (synchrone)
 async function msgLus(){ MSG_LUS = (await Store.get('meta', 'messagesLus')) || {}; return MSG_LUS; }
 async function marquerMsg(m, name, etape){
   const all = await msgLus();
-  all[m.id] = (all[m.id] || []).filter(x => x.etape !== etape).concat({ by:name, at:nowIso(), etape, titre:m.titre, rapport:m.rapport || '' });
+  all[m.id] = (all[m.id] || []).filter(x => !(x.etape === etape && memePrenom(x.by, name))).concat({ by:name, at:nowIso(), etape, titre:m.titre, rapport:m.rapport || '' });
   await Store.put('meta', all, 'messagesLus');
 }
 
@@ -1177,14 +1191,14 @@ async function banners(){
   }
   if (s.thermoCalib && daysBetween(s.thermoCalib, nowIso()) > 365) h += `<div class="banner warn"><span><b>Thermomètre à contrôler</b> : dernier étalonnage le ${ymdFr(s.thermoCalib)} (plus de 12 mois).</span><a class="btn small ghost" href="#/memo/thermo">Comment</a></div>`;
   const lus = await msgLus();
-  messagesAffiches(await getEtat()).filter(m => (m.du || '') <= ymd() && !(lus[m.id] || []).some(x => x.etape === 'fait')).forEach(m => {
+  messagesAffiches(await getEtat()).filter(m => (m.du || '') <= ymd() && !msgFait(m, lus)).forEach(m => {
     const lu = (lus[m.id] || []).find(x => x.etape === 'lu');
-    h += `<div class="banner warn"><span><b>📢 ${pourTous(m) ? 'Pour toute l’équipe' : 'Pour ' + esc(m.pour)} : ${esc(m.titre)}</b><br>${esc(m.texte)}
+    h += `<div class="banner warn"><span><b>📢 ${esc(pourLabel(m))} : ${esc(m.titre)}</b><br>${esc(m.texte)}
       ${m.consigne ? `<br><b>${esc(m.consigne)}</b>` : ''}
       ${m.lien ? `<br>Lien : <span style="word-break:break-all;user-select:all">${esc(m.lien)}</span>` : ''}
       ${lu ?`<br><span class="small">✓ Lu par ${esc(lu.by)} le ${fmt(lu.at)}</span>` : ''}</span>
       <span class="row" style="gap:6px;flex-wrap:wrap">${m.lien ? `<a class="btn small ghost" href="${esc(m.lien)}" target="_blank" rel="noopener">${esc(m.lienTxt || 'Ouvrir')}</a>${m.registre ? '' : `<button class="btn small ghost" data-copie="${esc(m.lien)}">📋 Copier le lien</button>`}` : ''}
-      ${lu || m.registre ? '' : `<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="lu">👍 J'ai lu</button>`}<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="fait">${esc(m.fait || "✅ C'est fait")}</button></span></div>`;
+      ${lu || m.registre || m.simple ? '' : `<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="lu">👍 J'ai lu</button>`}<button class="btn small ghost" data-msg="${esc(m.id)}" data-etape="fait">${esc(m.fait || "✅ C'est fait")}</button></span></div>`;
   });
   const av = avisFeries(s);
   if (av.length){
@@ -1267,7 +1281,7 @@ async function viewHome(){
     ${previsionCarte(etat)}
     ${objectifCarte(etat)}
     <button class="btn block danger" style="margin-top:16px" data-signal>⚠️ Signaler un problème</button>
-    <button class="btn block ghost" style="margin-top:8px" data-msgdir>✉️ Message à la direction</button>`;
+    <button class="btn block ghost" style="margin-top:8px" data-msgdir>✉️ Envoyer un message <span class="muted small">(direction, week-end)</span></button>`;
   wireBanners();
   $('[data-signal]').onclick = () => openSignal();
   $('[data-handoff]').onclick = () => openHandoff();
@@ -1438,7 +1452,7 @@ async function viewStart(st, etat){
       ${ho.ecarts && ho.ecarts.length ? `<div class="rule bad"><b>Écarts du service précédent :</b><ul class="tight">${ho.ecarts.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
       ${ho.nonFait && ho.nonFait.length ? `<p class="small"><b>Non fait :</b> ${esc(ho.nonFait.join(' ; '))}</p>` : ''}</div>` : ''}
     ${due.length ? `<div class="card"><h3>🧽 Nettoyages périodiques à prévoir</h3><ul class="tight">${due.map(x => `<li>${esc(x.p.t)} ${x.late ? '<span class="pill p-late">En retard</span>' : ''}</li>`).join('')}</ul><p class="small muted">À cocher pendant la phase « Nettoyage ».</p></div>` : ''}
-    <button class="btn block ghost" style="margin-top:14px" data-msgdir>✉️ Message à la direction <span class="muted small">(texte, photos)</span></button>`;
+    <button class="btn block ghost" style="margin-top:14px" data-msgdir>✉️ Envoyer un message <span class="muted small">(direction, week-end)</span></button>`;
   wireBanners();
   bindChips(V, 'who', v => { pick.name = v; render(true); });
   const add = () => { const v = $('#newname').value.trim(); if (v.split(/\s+/).length < 2) return toast('Prénom et nom, s\'il vous plaît', true); pick.name = v; render(true); };
@@ -1765,21 +1779,34 @@ function openSignal(){
   };
 }
 
-/* ---------- Message à la direction (texte + photos) ---------- */
+/* ---------- Message à la direction (texte + photos) ou à l'équipe (texte, affiché dans l'app) ---------- */
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-msgdir]'); if (b){ e.preventDefault(); openMsgDirection(); } });
 async function openMsgDirection(){
   const photos = [], names = await staffNames(), moi = (S && S.operator) || pick.name || '';
-  $('#sheet').innerHTML = `<div class="sheet-bg"><div class="sheet"><div class="sheet-head"><h3 style="margin:0">✉️ Message à la direction</h3><button class="btn small ghost" data-close>✕</button></div>
-    <p class="muted small">Une info, une question, une demande, une photo à montrer : la direction le reçoit par mail. Un problème d'hygiène ou de sécurité : utilisez plutôt « ⚠️ Signaler un problème ».</p>
+  const DIR = 'Direction', WE = 'Équipe du week-end';
+  let pour = DIR;
+  $('#sheet').innerHTML = `<div class="sheet-bg"><div class="sheet"><div class="sheet-head"><h3 style="margin:0">✉️ Envoyer un message</h3><button class="btn small ghost" data-close>✕</button></div>
+    <p class="muted small">Un problème d'hygiène ou de sécurité : utilisez plutôt « ⚠️ Signaler un problème ».</p>
+    <label class="f">À qui ?</label>${chips('pour', [DIR, WE].concat(names), DIR)}
+    <p class="small muted" id="maide" style="margin:6px 0 0"></p>
     <label class="f">De la part de</label>${names.length ? chips('de', names, moi) : ''}
     <input class="inp" id="mde" value="${esc(moi)}" placeholder="Prénom et nom"${names.length ? ' style="margin-top:6px"' : ''}>
     <label class="f">Votre message</label><textarea class="inp" id="mtxt" rows="4" placeholder="ex. il manque du lait d'avoine, la machine à jus fuit, une idée pour le buffet…"></textarea>
-    <button class="btn small ghost" id="mphoto" style="margin-top:10px">📷 Ajouter une photo <span class="muted">(facultatif, 3 maximum)</span></button>
-    <div class="thumbs" id="mthumb"></div><p class="small muted" id="mthumbh" hidden>Toucher une photo pour la retirer.</p>
-    <button class="btn block primary" style="margin-top:14px" id="msend">Envoyer à la direction</button></div></div>`;
+    <div id="mzphoto"><button class="btn small ghost" id="mphoto" style="margin-top:10px">📷 Ajouter une photo <span class="muted">(facultatif, 3 maximum)</span></button>
+    <div class="thumbs" id="mthumb"></div><p class="small muted" id="mthumbh" hidden>Toucher une photo pour la retirer.</p></div>
+    <button class="btn block primary" style="margin-top:14px" id="msend">Envoyer</button></div></div>`;
   const sh = $('#sheet');
   $('[data-close]', sh).onclick = closeSheet;
   if (names.length) bindChips(sh, 'de', v => { $('#mde').value = v; });
+  const majPour = () => {
+    $('#maide').textContent = pour === DIR ? 'La direction le reçoit par mail, avec les photos.'
+      : pour === WE ? "Affiché dans l'app le samedi et le dimanche qui viennent (dès aujourd'hui si on est le week-end). Toute personne qui fait le service ce week-end le voit et le confirme. Texte seulement, sans photo."
+      : `Affiché dans l'app à ${pour} jusqu'à sa confirmation. Texte seulement, sans photo.`;
+    $('#mzphoto').hidden = pour !== DIR;
+    $('#msend').textContent = pour === DIR ? 'Envoyer à la direction' : pour === WE ? "Envoyer à l'équipe du week-end" : `Envoyer à ${pour}`;
+  };
+  bindChips(sh, 'pour', v => { pour = v; majPour(); });
+  majPour();
   const vignettes = () => {
     $('#mthumb').innerHTML = photos.map((p, i) => `<img src="${p}" alt="Photo ${i + 1}" data-suppr="${i}">`).join('');
     $('#mthumbh').hidden = !photos.length; $('#mphoto').disabled = photos.length >= 3;
@@ -1789,13 +1816,17 @@ async function openMsgDirection(){
   $('#msend').onclick = async () => {
     const de = $('#mde').value.trim(), texte = $('#mtxt').value.trim();
     if (!de) return toast('Indiquez votre nom', true);
-    if (!texte && !photos.length) return toast('Écrivez un message ou ajoutez une photo', true);
+    const versDir = pour === DIR;
+    if (versDir && !texte && !photos.length) return toast('Écrivez un message ou ajoutez une photo', true);
+    if (!versDir && !texte) return toast('Écrivez votre message', true);
+    if (!versDir && pour !== WE && memePrenom(pour, de)) return toast('Choisissez un autre destinataire que vous-même', true);
     const at = nowIso(), quand = ymd() + ' ' + new Date().toTimeString().slice(0, 5).replace(':', 'h');
-    const att = photos.map((p, i) => ({ name:`Message ${de} ${quand} photo ${i + 1}.jpg`, mime:'image/jpeg', data:p.split(',')[1] }));
+    const att = versDir ? photos.map((p, i) => ({ name:`Message ${de} ${quand} photo ${i + 1}.jpg`, mime:'image/jpeg', data:p.split(',')[1] })) : [];
     closeSheet();
-    await queue('message_equipe', { message:{ de, texte, at, photos:photos.length, service: S ? S.id : '' } }, att);
+    await queue('message_equipe', { message:{ de, pour: versDir ? '' : pour === WE ? 'Week-end' : pour, texte, at, photos:att.length, service: S ? S.id : '' } }, att);
     await rememberName(de);
-    toast(navigator.onLine ? 'Message envoyé à la direction ✓' : 'Message enregistré : il partira dès le retour du Wi-Fi');
+    const qui = versDir ? 'à la direction' : pour === WE ? "à l'équipe du week-end" : `à ${pour}`;
+    toast(navigator.onLine ? `Message envoyé ${qui} ✓` : `Message enregistré : il partira ${qui} dès le retour du Wi-Fi`);
   };
 }
 
@@ -2172,7 +2203,7 @@ async function viewPlus(){
   const ob = await Store.all('outbox');
   V.innerHTML = await banners() + `<h2>☰ Plus</h2>
     <div class="items">
-      <a class="item" href="#/plus" data-msgdir><span><span class="t">✉️ Message à la direction</span><br><span class="s">Une info, une demande, des photos : la direction reçoit un mail</span></span><span>›</span></a>
+      <a class="item" href="#/plus" data-msgdir><span><span class="t">✉️ Envoyer un message</span><br><span class="s">À la direction (avec photos) ou à l'équipe du week-end</span></span><span>›</span></a>
       <a class="item" href="#/charte"><span><span class="t">📝 Engagement hygiène</span><br><span class="s">Lire la charte et la signer</span></span><span>›</span></a>
       <a class="item" href="#/engage"><span><span class="t">👥 Engagements signés</span><br><span class="s">Qui a signé, et quand</span></span><span>›</span></a>
       <a class="item" href="#/feries"><span><span class="t">📅 Jours fériés</span><br><span class="s">Calendrier belge ${Math.max(2027, +ymd().slice(0, 4))} et rappels J-2 / J-1</span></span><span>›</span></a>
