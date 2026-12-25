@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.12.0';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -362,7 +362,7 @@ const PHASE = Object.fromEntries(PHASES.map(p => [p.k, p]));
 const FAM = {
   dd:  { t:'Détergent-désinfectant alimentaire', ex:'ex. le produit rose type D10', why:'Surfaces en contact avec les aliments. Dose et temps de contact : voir l\'étiquette (souvent 5 min). Rincer à l\'eau potable.' },
   dn:  { t:'Détergent neutre / universel', ex:'ex. le produit bleu type D2', why:'Pré-nettoyage, surfaces, salle, vaisselle à la main.' },
-  dg:  { t:'Dégraissant four / grill', ex:'produit four', why:'Gras cuit. Surface tiède, jamais brûlante. Gants + lunettes. Rincer abondamment.' },
+  dg:  { t:'Dégraissant (gras cuit)', ex:'hotte, inox', why:'Surface tiède, jamais brûlante. Gants + lunettes. Rincer abondamment. Jamais dans le four Rational, ni sur l\'aluminium ou le bois.' },
   dt:  { t:'Détartrant (acide)', ex:'ex. type D5, ou vinaigre blanc pour le petit matériel', why:'Calcaire. Jamais mélangé ni à la suite d\'un produit chloré sans rinçage.' },
   sol: { t:'Nettoyant sol cuisine (dégraissant)', ex:'', why:'Sols de l\'office et de la cuisine. Panneau « sol mouillé ».' },
   eau: { t:'Produit du fabricant de l\'appareil', ex:'pastilles, cycle de nettoyage', why:'Suivre la notice de l\'appareil.' },
@@ -382,7 +382,7 @@ const FICHES = [
     warn:['Jamais d\'eau sur une plaque chaude : la vitrocéramique casse.','Jamais de laine d\'acier ni de tampon abrasif.','Jamais de remise à niveau : on change le bac.'] },
   { k:'cafe', t:'Machine à café', zone:'Salle PDJ', freq:'Chaque jour · nettoyage complet chaque samedi', fam:['eau','dd','dt'],
     steps:['Lancer le programme de nettoyage du fabricant (pastilles) et le rinçage du circuit lait','Vider, laver et sécher le bac à marc et le bac d\'égouttage','Extérieur : chiffonnette imprégnée de désinfectant (jamais pulvériser sur l\'électrique), rincer, sécher','Remplir café, cacao, lait','Samedi : nettoyage complet selon la procédure (buse, groupe, filtre) · détartrage selon la notice'],
-    warn:['Le lait reste au froid : le frigo lait se contrôle comme les autres (oubli relevé à l\'audit du 09/09).'] },
+    warn:['Le lait reste au froid : le frigo lait se contrôle comme les autres (oubli relevé à l\'audit du 09/09).','Bac à lait, tuyau, bac à marc et grille : lavés à la main, jamais au lave-vaisselle.','Jamais d\'eau dans le bac à grains.'] },
   { k:'jus', t:'Machine à jus', zone:'Salle PDJ', freq:'Après chaque service · lignes chaque semaine', fam:['dd'],
     steps:['Vider','Démonter le bec, le bac et les pièces amovibles','Laver (lave-vaisselle ou détergent + brosse), rincer','Désinfecter, rincer à l\'eau potable','Sécher complètement avant de remonter'],
     warn:['Une fois par semaine : cycle de nettoyage des lignes selon la notice.'] },
@@ -392,6 +392,9 @@ const FICHES = [
   { k:'toaster', t:'Grille-pain à convoyeur', zone:'Salle PDJ', freq:'Après chaque service · grilles chaque semaine', fam:['dd'],
     steps:['Débrancher, laisser refroidir','Tirer les languettes : vider et laver le tiroir à miettes','Extérieur et poignées : chiffonnette imprégnée de désinfectant','Chaque semaine : grilles, goulotte et déflecteur brossés à sec'],
     warn:['Jamais d\'eau dans l\'appareil.'] },
+  { k:'gaufrier', t:'Machine à gaufres', zone:'Salle PDJ', freq:'Poignées 2 à 3 fois par service · nettoyage après chaque service', fam:['dd'],
+    steps:['Pendant le service : poignées et bouton à la chiffonnette imprégnée de désinfectant, laisser agir, essuyer à l\'eau potable','Fin de service : éteindre, débrancher, laisser refroidir','Brosser les plaques pour enlever la pâte sèche','Passer une chiffonnette à peine humide sur les plaques et le socle','Vider et laver le bac à coulures','Sécher'],
+    warn:['Jamais de métal sur les plaques, jamais d\'eau dans l\'appareil.','Pas de dégraissant sur les plaques sans l\'accord du fournisseur de l\'appareil.'] },
   { k:'pain', t:'Planche à pain, paniers & bacs viennoiseries', zone:'Salle PDJ', freq:'Après chaque service · paniers à fruits le vendredi', fam:['dd','dn'],
     steps:['Changer le papier à chaque service','Bacs et paniers vidés, brossés à sec','Planche à pain : détergent, rinçage, désinfection, rinçage, séchage','Vendredi : paniers à fruits lavés et séchés'],
     warn:['Bois fendu, écharde ou moisissure → retirer du service.'] },
@@ -400,8 +403,9 @@ const FICHES = [
     warn:['Jamais de recharge sur le fond : on vide, on lave, on remplit.','Insectes ou mites → prévenir le responsable (prestataire nuisibles).'] },
   { k:'micro', t:'Micro-ondes', zone:'Office / cuisine', freq:'Après chaque utilisation', fam:['dn','dd'],
     steps:['Retirer le plateau et le laver','Nettoyer l\'intérieur au détergent neutre','Désinfecter, rincer','Sécher, remettre le plateau'], warn:[] },
-  { k:'four', t:'Four', zone:'Cuisine', freq:'Programme chaque jour · dégraissage complet chaque semaine', fam:['dg'],
-    steps:['Chaque jour : lancer le programme de nettoyage','Chaque semaine : four tiède, porte ouverte, gants + lunettes','Appliquer le dégraissant, laisser pénétrer','Rincer complètement (un résidu passe dans les aliments)','Chauffer à vide avant la première utilisation'], warn:['Jamais de produit sur un four brûlant.'] },
+  { k:'four', t:'Four', zone:'Cuisine', freq:'Programme de nettoyage chaque jour · joint, vitre et rails chaque semaine', fam:['eau'],
+    steps:['Sortir les plats et les grilles, laisser les rails','Toucher CleanJet, choisir le nettoyage. « Enceinte trop chaude » : attendre','Gants : mettre le nombre de pastilles affiché. Les rouges, sans film, dans l\'encoche devant le ventilateur. Les bleues dans le tiroir','Fermer la porte, ne plus l\'ouvrir jusqu\'à la fin','S\'il reste du produit : rincer à la douchette (un résidu passe dans les aliments)','Chaque semaine : joint et vitre à la lavette douce et au liquide vaisselle. Encore sale : nettoyage « fort »'],
+    warn:['Pastilles du fabricant uniquement. Jamais de dégraissant, de détartrant ni d\'éponge qui gratte dans ce four.'] },
   { k:'lv', t:'Lave-verres / lave-vaisselle', zone:'Office / plonge', freq:'Chaque jour · cuve chaque semaine · détartrage 2×/mois', fam:['eau','dt'],
     steps:['Chaque jour : vidanger, brosser les filtres, changer l\'eau, essuyer portes et joints','Chaque semaine : cuve, bras de lavage, gicleurs débouchés + température de rinçage (≥ 85 °C) ou assiette qui sort sèche','Deux fois par mois : détartrage'],
     warn:['Tasses et couverts pré-nettoyés à l\'éponge avant le lave-verres.'] },
@@ -424,7 +428,7 @@ const FICHES = [
     steps:['Balayage humide (jamais à sec)','Laver au chariot de nettoyage (deux seaux)','Rincer si le produit l\'exige','Poser le panneau « sol mouillé » pendant le séchage','Chaque semaine : déplacer les équipements mobiles, nettoyer dessous et derrière'],
     warn:['Un sol gras est glissant : risque d\'accident.'] },
   { k:'materiel', t:'Matériel de nettoyage & produits', zone:'Local entretien', freq:'Après chaque usage', fam:[],
-    steps:['Seaux vidés, lavés, séchés — jamais d\'eau qui reste dedans','Mops et brosses suspendues tête en haut, jamais au sol','Lavettes au lavage (60 °C minimum) ou usage unique','Sprays étiquetés : nom du produit, date','Produits rangés au local entretien, jamais à côté des aliments'],
+    steps:['Seaux vidés, lavés, séchés — jamais d\'eau qui reste dedans','Mops et brosses suspendues tête en haut, jamais au sol','Lavettes au lavage à 60 °C, sans adoucissant ni javel, ou usage unique','Sprays étiquetés : nom du produit, date','Produits rangés au local entretien, jamais à côté des aliments'],
     warn:['Jamais de produit transvasé dans une bouteille alimentaire.','Audit 09/09 : spray non identifié, produits à côté des denrées, raclette au sol.'] },
   { k:'lavemains', t:'Lave-mains & éviers', zone:'Office / cuisine', freq:'Contrôle à chaque prise de poste · détartrage 2×/mois (lave-mains) et chaque semaine (éviers)', fam:['dd','dt'],
     steps:['Savon, papier à usage unique, poubelle, eau chaude disponibles','Rien d\'entreposé devant ou dedans','Nettoyer, désinfecter, rincer','Détartrer robinet et vasque selon la fréquence'], warn:['Fuite ou commande défectueuse → prévenir la technique (audit 09/09).'] },
@@ -447,7 +451,7 @@ const PERIODIC = [
   { k:'h_cafe', t:'Machine à café : nettoyage complet (+ fermeture)', f:'hebdo', day:6, fiche:'cafe' },
   { k:'h_frigo', t:'Frigo office : intérieur, clayettes, joints', f:'hebdo', day:3, fiche:'frigo' },
   { k:'h_cereales', t:'Vases à céréales vidés, lavés, séchés', f:'hebdo', fiche:'cereales' },
-  { k:'h_four', t:'Four : dégraissage complet', f:'hebdo', fiche:'four' },
+  { k:'h_four', t:'Four : joint, vitre et rails', f:'hebdo', fiche:'four' },
   { k:'h_lv', t:'Lave-vaisselle : cuve, bras, gicleurs + T° de rinçage', f:'hebdo', fiche:'lv', temp:true },
   { k:'h_armoires', t:'Armoires et étagères', f:'hebdo', fiche:'plan' },
   { k:'h_evier', t:'Éviers : détartrage', f:'hebdo', fiche:'lavemains' },
@@ -957,7 +961,13 @@ async function loadOpenService(){
     await saveS();
   }
 }
-async function saveS(){ if (S) await Store.put('services', S); }
+async function saveS(){
+  const s = S; if (!s) return;
+  // Problème signalé entre-temps depuis le guide photo (autre fenêtre) : on le garde dans le rapport
+  const garde = await Store.get('services', s.id), ids = new Set(s.ecarts.map(e => e.id));
+  if (garde) (garde.ecarts || []).forEach(e => { if (e.guide && !ids.has(e.id)) s.ecarts.push(e); });
+  await Store.put('services', s);
+}
 function newService(name, reserved){
   const at = nowIso(), p = parts(at);
   return { id:`PDJ-${p.year}${p.month}${p.day}-${p.hour}${p.minute}`, date:ymd(at), operator:name, startedAt:at, reserved,
@@ -1284,6 +1294,7 @@ async function viewHome(){
     ${previsionCarte(etat)}
     ${objectifCarte(etat)}
     <button class="btn block danger" style="margin-top:16px" data-signal>⚠️ Signaler un problème</button>
+    ${guideCarte()}
     <button class="btn block ghost" style="margin-top:8px" data-msgdir>✉️ Envoyer un message <span class="muted small">(direction, réception, week-end)</span></button>`;
   wireBanners();
   $('[data-signal]').onclick = () => openSignal();
@@ -1428,6 +1439,7 @@ async function viewStart(st, etat){
   const due = PERIODIC.map(p => Object.assign({ p }, periodicInfo(p, etat, ymd()))).filter(x => x.due);
   V.innerHTML = await banners() + `
     <h2>Bonjour 👋</h2><p class="hint">${esc(longDate())} — ouverture du petit-déjeuner.</p>
+    ${guideCarte()}
     <div class="card">
       <h3>Qui fait le petit-déjeuner ?</h3>
       ${names.length ? chips('who', names, pick.name) : '<p class="muted small">Premier lancement : tapez votre prénom et votre nom.</p>'}
@@ -1477,6 +1489,10 @@ async function viewStart(st, etat){
 /* ============================================================
    Écran d'une PHASE
    ============================================================ */
+// Guide photo (page séparée guide/) : la mise en place pas à pas, pour une personne qui découvre le poste
+const guideCarte = (h, t) => `<a class="btn block ghost" style="margin:8px 0 12px" href="guide/index.html${h || ''}">📷 ${t || 'Nouveau ? Guide photo de la mise en place'}</a>`;
+const GUIDE_PHASE = { t_open:['#a/frigo', 'Comment lire les frigos ?'], cuisson:['#chaud', 'Guide photo : buffet chaud'], miseplace:['', 'Guide photo : mise en place'] };
+
 async function viewPhase(){
   await loadOpenService();
   if (!S) return go('#/');
@@ -1493,7 +1509,7 @@ async function viewPhase(){
   if (p.type === 'debarras') body = checksHtml(p) + surplusHtml();
   if (p.type === 'cloture') return viewCloture(st, etat);
   V.innerHTML = `<a href="#/" class="small muted">← Service</a>
-    <h2>${p.ic} ${esc(p.t)}</h2><p class="hint">${esc(p.when)}</p>${body}
+    <h2>${p.ic} ${esc(p.t)}</h2><p class="hint">${esc(p.when)}</p>${GUIDE_PHASE[p.k] ? guideCarte(...GUIDE_PHASE[p.k]) : ''}${body}
     <div class="nav-btns"><a class="btn ghost" href="#/">Service</a>${nextP ? `<a class="btn primary" href="#/phase/${nextP.k}">Suivant : ${esc(nextP.t.split(' — ')[0])} →</a>` : ''}</div>
     <p class="small muted" style="text-align:center;margin-top:14px">📱 Après avoir touché ce GSM : mains lavées avant de toucher un aliment.</p>`;
   wireChecks(p);
@@ -2209,6 +2225,7 @@ async function viewPlus(){
   V.innerHTML = await banners() + `<h2>☰ Plus</h2>
     <div class="items">
       <a class="item" href="#/plus" data-msgdir><span><span class="t">✉️ Envoyer un message</span><br><span class="s">À la direction, à la réception (avec photos) ou à l'équipe du week-end</span></span><span>›</span></a>
+      <a class="item" href="guide/index.html"><span><span class="t">📷 Guide photo</span><br><span class="s">Mise en place pas à pas et « Comment ça marche » pour chaque appareil</span></span><span>›</span></a>
       <a class="item" href="#/charte"><span><span class="t">📝 Engagement hygiène</span><br><span class="s">Lire la charte et la signer</span></span><span>›</span></a>
       <a class="item" href="#/engage"><span><span class="t">👥 Engagements signés</span><br><span class="s">Qui a signé, et quand</span></span><span>›</span></a>
       <a class="item" href="#/feries"><span><span class="t">📅 Jours fériés</span><br><span class="s">Calendrier belge ${Math.max(2027, +ymd().slice(0, 4))} et rappels J-2 / J-1</span></span><span>›</span></a>
@@ -2490,7 +2507,7 @@ async function applyConfigLink(){
 (async function init(){
   refreshChrome();
   await applyConfigLink();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); // nouvelle version cherchée tout de suite
   try {
     const s = await getSettings();
     if (s.persisted === null && navigator.storage && navigator.storage.persist){ s.persisted = await navigator.storage.persist(); await saveSettings(s); }
