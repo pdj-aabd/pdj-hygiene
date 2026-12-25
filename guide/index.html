@@ -49,6 +49,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .acc-tete{display:flex;align-items:center;gap:16px;flex:none}
 .logo{padding:8px 4px;text-align:left;font-weight:800;font-size:clamp(20px,2.6vmin,28px);line-height:1.1}
 .logo small{display:block;font-weight:600;color:var(--doux);font-size:.68em;margin-top:3px}
+.retour-app{margin-left:auto;flex:none;min-height:56px;font-size:20px;padding:8px 18px} .retour-app + .heure{margin-left:0}
 .heure{margin-left:auto;font-weight:800;font-size:clamp(26px,4vmin,44px);font-variant-numeric:tabular-nums}
 .go{flex:none;min-height:clamp(84px,13vmin,130px);font-size:clamp(26px,4.2vmin,46px);justify-content:center}
 .go small{display:block;font-size:.55em;font-weight:700;opacity:.85;margin-top:4px}
@@ -113,6 +114,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .tuile .bas{flex-direction:column;align-items:flex-start;padding:30px 10px 10px} .tuile .bas b{font-size:21px} .tuile .etat{font-size:15px;padding:4px 10px}
   .dire h1{font-size:26px} .dire p{font-size:18px} .dire{gap:4px} .vues .img{height:44px} .go{font-size:25px}
   .haut .b{min-width:52px;min-height:52px;padding:6px 12px} .haut .b .mot{display:none}
+  .retour-app{font-size:17px;min-height:52px;padding:6px 12px} .retour-app + .heure{display:none}
   .photo .loupe{width:44px;height:44px;font-size:20px} .photo .bon{left:8px;top:8px;padding:5px 12px;font-size:14px}
   .pied .b{font-size:15px;min-width:0;padding:6px;flex-direction:column;gap:2px}
 }
@@ -314,10 +316,12 @@ const vignette = (e, c = '') => e.img ? `<img${c} src="${media(e.img + '.jpg')}"
 /* ============================================================
    ACCUEIL
    ============================================================ */
+// Ouvert depuis l'app PDJ : un bouton ramène à l'écran que l'on a quitté. Ouvert par sa propre icône (tablette réservée au guide) : pas de bouton, on ne sort pas par erreur.
+const DEPUIS_APP = (() => { try { const h = sessionStorage.getItem('guide-depuis-app') || ''; return h.startsWith('#/') ? h : ''; } catch (e) { return ''; } })();
 function vueAccueil(){
   const c = compte('tout'), suiv = ETAPES.find(e => !fait(e.id));
   APP.innerHTML = `
-    <header class="acc-tete"><button class="logo" id="logo" aria-label="Menu du responsable : appui long de 3 secondes">Mise en place du petit-déjeuner<small>Adagio Access Brussels Delta</small></button><span class="heure" id="heure">${heure()}</span></header>
+    <header class="acc-tete"><button class="logo" id="logo" aria-label="Menu du responsable : appui long de 3 secondes">Mise en place du petit-déjeuner<small>Adagio Access Brussels Delta</small></button>${DEPUIS_APP ? '<button class="b retour-app" id="retour-app">◀ App PDJ</button>' : ''}<span class="heure" id="heure">${heure()}</span></header>
     <button class="b go ${suiv ? 'orange' : 'vert'}" id="go"><span>${!suiv ? '✓ Tout est prêt !' : c.n ? '▶ Continuer' : '▶ Commencer'}<small>${suiv ? (c.n ? `${c.n}/${c.t} étapes · ` : '') + esc(suiv.t) : `${c.t}/${c.t} étapes`}</small></span></button>
     <section class="tuiles">${ZONES.map(z => { const k = compte(z.k), ok = k.n === k.t;
       return `<button class="tuile${ok ? ' ok' : ''}" data-z="${z.k}" aria-label="${esc(z.t)}, ${k.n} étapes faites sur ${k.t}"><img src="${media(z.img + '.jpg')}" alt=""${z.pos ? ` style="object-position:${z.pos}"` : ''}><span class="bas"><b>${esc(z.t)}</b><span class="etat">${ok ? '✓ Fait' : k.n + '/' + k.t}</span></span></button>`; }).join('')}</section>
@@ -328,6 +332,7 @@ function vueAccueil(){
   $('#apps').onclick = () => { retourEtape = null; aller({ n:'appareils' }); };
   $('#aide').onclick = panneauAppeler;
   $('#pb').onclick = () => panneauProbleme({ quoi:'Mise en place du petit-déjeuner' });
+  if (DEPUIS_APP) $('#retour-app').onclick = () => sortir('../' + DEPUIS_APP);
   appuiLong($('#logo'), menuResponsable);
   majEtat();
 }

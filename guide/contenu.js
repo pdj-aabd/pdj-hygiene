@@ -17,7 +17,7 @@
      aide phrases de « Je suis bloqué »
      app  fiche « Comment ça marche »
    ============================================================ */
-const GUIDE_VERSION = '1.0.0';
+const GUIDE_VERSION = '1.1.0';
 
 const ZONES = [
   { k:'salle',    t:'Ouvrir la salle', img:'tables', pos:'50% 12%', c:'#0E7490' },
