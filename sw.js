@@ -4,7 +4,7 @@
 // aussi l'app Terrain (/terrain-aabd/). On ne supprime donc que NOS propres caches :
 // un filtre aveugle effacerait le cache hors ligne de l'autre app.
 const PREFIXE = 'aabd-pdj-';
-const CACHE = PREFIXE + 'v1.12.1';
+const CACHE = PREFIXE + 'v1.13.0';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './guide/index.html', './guide/contenu.js', './guide/media/liste.js', './guide/manifest.webmanifest', './guide/icone-192.png', './guide/icone-512.png'];
 // Photos et vidéos du guide : rangées à part par le guide lui-même (20 Mo), gardées d'une version à l'autre.
