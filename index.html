@@ -211,7 +211,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-weight:600;word-break:break-
 
 <script>
 'use strict';
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.12.1';
 const CHARTE_VERSION = '2026-09';
 
 /* ============================================================
@@ -303,7 +303,7 @@ const PHASES = [
     ['s2','Coulures essuyées au fil du service (lavette dédiée au buffet)',''],
     ['s3','Pinces, poignées et boutons désinfectés 2 à 3 fois',''],
     ['s4','Vaisselle en suffisance sur le buffet',''],
-    ['s5','Tasses et couverts pré-nettoyés à l\'éponge avant le lave-verres',''],
+    ['s5','Tasses et couverts pré-nettoyés avec une lavette propre avant le lave-verres',''],
     ['s6','Clients accueillis, n° de chambre pointé · PDJ non réservés : signature puis réception',''],
     ['s7','Vaisselle sale jamais près du buffet · chariot propre prioritaire à la porte','Un seul flux franchit la porte à la fois.'],
     ['s8','Mains lavées après avoir débarrassé, avant de toucher le propre','']
@@ -358,9 +358,9 @@ const PHASES = [
 ];
 const PHASE = Object.fromEntries(PHASES.map(p => [p.k, p]));
 
-// Familles de produits de nettoyage : on indique ce qui convient, pas une marque imposée
+// Familles de produits de nettoyage : on indique ce qui convient, pas une marque imposée (sauf le désinfectant : un seul, choisi le 25/12/2026)
 const FAM = {
-  dd:  { t:'Détergent-désinfectant alimentaire', ex:'ex. le produit rose type D10', why:'Surfaces en contact avec les aliments. Dose et temps de contact : voir l\'étiquette (souvent 5 min). Rincer à l\'eau potable.' },
+  dd:  { t:'Détergent-désinfectant alimentaire', ex:'spray SURE, prêt à l\'emploi : ne rien ajouter', why:'Surfaces en contact avec les aliments. Laisser mouillé 5 minutes, puis rincer à l\'eau potable. Jamais avec un produit chloré.' },
   dn:  { t:'Détergent neutre / universel', ex:'ex. le produit bleu type D2', why:'Pré-nettoyage, surfaces, salle, vaisselle à la main.' },
   dg:  { t:'Dégraissant (gras cuit)', ex:'hotte, inox', why:'Surface tiède, jamais brûlante. Gants + lunettes. Rincer abondamment. Jamais dans le four Rational, ni sur l\'aluminium ou le bois.' },
   dt:  { t:'Détartrant (acide)', ex:'ex. type D5, ou vinaigre blanc pour le petit matériel', why:'Calcaire. Jamais mélangé ni à la suite d\'un produit chloré sans rinçage.' },
@@ -380,9 +380,9 @@ const FICHES = [
   { k:'induction', t:'Plan induction & bacs chauds', zone:'Salle PDJ', freq:'Après chaque service', fam:['dg','dd'],
     steps:['Retirer les bacs : restes jetés, bacs au lave-vaisselle','Laisser tiédir la plaque','Gratter à tiède avec un grattoir vitrocéramique ou une spatule plastique','Dégraisser (bacon = gras cuit)','Rincer','Sécher'],
     warn:['Jamais d\'eau sur une plaque chaude : la vitrocéramique casse.','Jamais de laine d\'acier ni de tampon abrasif.','Jamais de remise à niveau : on change le bac.'] },
-  { k:'cafe', t:'Machine à café', zone:'Salle PDJ', freq:'Chaque jour · nettoyage complet chaque samedi', fam:['eau','dd','dt'],
-    steps:['Lancer le programme de nettoyage du fabricant (pastilles) et le rinçage du circuit lait','Vider, laver et sécher le bac à marc et le bac d\'égouttage','Extérieur : chiffonnette imprégnée de désinfectant (jamais pulvériser sur l\'électrique), rincer, sécher','Remplir café, cacao, lait','Samedi : nettoyage complet selon la procédure (buse, groupe, filtre) · détartrage selon la notice'],
-    warn:['Le lait reste au froid : le frigo lait se contrôle comme les autres (oubli relevé à l\'audit du 09/09).','Bac à lait, tuyau, bac à marc et grille : lavés à la main, jamais au lave-vaisselle.','Jamais d\'eau dans le bac à grains.'] },
+  { k:'cafe', t:'Machine à café', zone:'Salle PDJ', freq:'Chaque jour · nettoyage complet chaque samedi', fam:['eau','dd'],
+    steps:['Lancer le programme de nettoyage du fabricant (pastilles) et le rinçage du circuit lait','Vider, laver et sécher le bac à marc et le bac d\'égouttage','Extérieur : chiffonnette imprégnée de désinfectant (jamais pulvériser sur l\'électrique), rincer, sécher','Remplir café, cacao, lait','Samedi : nettoyage complet selon la procédure (buse, groupe, filtre)'],
+    warn:['Produits Franke uniquement. Jamais de détartrant dans la machine.','Le lait reste au froid : le frigo lait se contrôle comme les autres (oubli relevé à l\'audit du 09/09).','Bac à lait, tuyau, bac à marc et grille : lavés à la main, jamais au lave-vaisselle.','Jamais d\'eau dans le bac à grains.'] },
   { k:'jus', t:'Machine à jus', zone:'Salle PDJ', freq:'Après chaque service · lignes chaque semaine', fam:['dd'],
     steps:['Vider','Démonter le bec, le bac et les pièces amovibles','Laver (lave-vaisselle ou détergent + brosse), rincer','Désinfecter, rincer à l\'eau potable','Sécher complètement avant de remonter'],
     warn:['Une fois par semaine : cycle de nettoyage des lignes selon la notice.'] },
@@ -408,7 +408,7 @@ const FICHES = [
     warn:['Pastilles du fabricant uniquement. Jamais de dégraissant, de détartrant ni d\'éponge qui gratte dans ce four.'] },
   { k:'lv', t:'Lave-verres / lave-vaisselle', zone:'Office / plonge', freq:'Chaque jour · cuve chaque semaine · détartrage 2×/mois', fam:['eau','dt'],
     steps:['Chaque jour : vidanger, brosser les filtres, changer l\'eau, essuyer portes et joints','Chaque semaine : cuve, bras de lavage, gicleurs débouchés + température de rinçage (≥ 85 °C) ou assiette qui sort sèche','Deux fois par mois : détartrage'],
-    warn:['Tasses et couverts pré-nettoyés à l\'éponge avant le lave-verres.'] },
+    warn:['Tasses et couverts pré-nettoyés avec une lavette propre avant le lave-verres.'] },
   { k:'plan', t:'Plan de travail, chariot inox, armoires', zone:'Office / cuisine', freq:'Après usage et en fin de service', fam:['dd'], steps:SEQ6,
     warn:['Planches à découper : lave-vaisselle, ou détergent + désinfection. Planche très entaillée → à jeter.'] },
   { k:'poignees', t:'Poignées, boutons, interrupteurs', zone:'Partout', freq:'Deux fois par jour', fam:['dd'],
@@ -624,7 +624,7 @@ const QUIZ = [
 QUIZ.splice(4, 0, ['À 10h, il reste des tranches de jambon sur le plateau du buffet, à 5 °C.', ['Je les filme et je les remets au frigo pour demain','Je les jette : elles ont été exposées aux clients','Je les mets au frigo du personnel'], 1, 'Un produit exposé aux clients est un déchet (AFSCA), même s\'il est resté au froid.']);
 const FONCTIONS = ['Petit-déjeuner','Réception','Nuit (cuissons)','Housekeeping','Étudiant / stagiaire','Responsable','Autre'];
 const ECART_CATS = ['Température','Produit périmé / suspect','Allergène','Nuisible','Panne d\'équipement','Nettoyage','Produit chimique','Blessure / accident','Client malade','Autre'];
-const MISSING = ['Pastilles sel','Détergent (D2)','Désinfectant (D10)','Sacs poubelle','Charlottes','Gants','Savon mains','Papier essuie-mains','Étiquettes','Plateaux','Serviettes'];
+const MISSING = ['Pastilles sel','Détergent (D2)','Désinfectant (spray SURE)','Sacs poubelle','Charlottes','Gants','Savon mains','Papier essuie-mains','Étiquettes','Plateaux','Serviettes'];
 
 /* ============================================================
    Stockage local unique (IndexedDB) — toute la persistance passe ici
