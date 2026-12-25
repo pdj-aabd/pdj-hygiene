@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Guide photo · Petit-déjeuner</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#11151B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+:root{
+  --fond:#11151B; --bloc:#1D232C; --bloc2:#29313C; --trait:#3B4553; --txt:#fff; --doux:#C3CCD7;
+  --vert:#17803A; --vert2:#4ADE80; --orange:#FF9D1C; --orange-txt:#1E1100; --rouge:#D32A1E; --rouge2:#FF8A80;
+  --r:20px; --g:clamp(10px,1.4vmin,18px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--fond);color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
+button,a.b{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-decoration:none;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid #7CC4FF;outline-offset:3px}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;gap:var(--g);
+  padding:max(var(--g),env(safe-area-inset-top)) max(var(--g),env(safe-area-inset-right)) max(var(--g),env(safe-area-inset-bottom)) max(var(--g),env(safe-area-inset-left))}
+
+/* Gros boutons */
+.b{display:flex;align-items:center;justify-content:center;gap:.45em;text-align:center;border-radius:var(--r);min-height:72px;padding:10px 18px;
+  font-weight:800;font-size:clamp(20px,2.7vmin,30px);line-height:1.12;background:var(--bloc2);transition:transform .08s}
+.b:active{transform:scale(.97);filter:brightness(1.15)}
+.b.vert{background:var(--vert)} .b.orange{background:var(--orange);color:var(--orange-txt)} .b.rouge{background:var(--rouge)} .b.blanc{background:#fff;color:#11151B}
+.b.fait{background:transparent;border:4px solid var(--vert2);color:var(--vert2)}
+.b.lien{background:transparent;min-height:52px;font-size:clamp(17px,2vmin,21px);font-weight:600;color:var(--doux);text-decoration:underline;text-underline-offset:4px}
+.b i{font-style:normal;font-size:1.25em;line-height:1}
+.marche{width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}
+
+/* Haut d'écran : accueil + progression */
+.haut{display:flex;align-items:center;gap:var(--g);flex:none}
+.haut .b{min-height:64px;min-width:64px;padding:8px 16px}
+.prog{flex:1;min-width:0}
+.prog .l{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:800;font-size:clamp(20px,2.7vmin,30px);margin-bottom:8px}
+.prog .l span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog .l b{white-space:nowrap;color:var(--vert2)}
+.seg{display:flex;gap:3px;height:16px}
+.seg i{flex:1;border-radius:5px;background:var(--trait);min-width:0}
+.seg i.ok{background:var(--vert2)} .seg i.reste{background:var(--orange)} .seg i.ici{background:#fff;box-shadow:0 0 0 2px var(--orange)}
+
+/* Accueil */
+.acc-tete{display:flex;align-items:center;gap:16px;flex:none}
+.logo{padding:8px 4px;text-align:left;font-weight:800;font-size:clamp(20px,2.6vmin,28px);line-height:1.1}
+.logo small{display:block;font-weight:600;color:var(--doux);font-size:.68em;margin-top:3px}
+.heure{margin-left:auto;font-weight:800;font-size:clamp(26px,4vmin,44px);font-variant-numeric:tabular-nums}
+.go{flex:none;min-height:clamp(84px,13vmin,130px);font-size:clamp(26px,4.2vmin,46px);justify-content:center}
+.go small{display:block;font-size:.55em;font-weight:700;opacity:.85;margin-top:4px}
+.tuiles{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:var(--g)}
+.tuile{position:relative;overflow:hidden;border-radius:var(--r);background:var(--bloc);padding:0;display:block;text-align:left;min-height:0;border:5px solid var(--orange)}
+.tuile.ok{border-color:var(--vert2)}
+.tuile>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tuile .bas{position:absolute;left:0;right:0;bottom:0;padding:clamp(34px,7vmin,70px) 18px 14px;background:linear-gradient(transparent,rgba(0,0,0,.72) 45%,rgba(0,0,0,.9));display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.tuile .bas b{font-size:clamp(24px,4vmin,44px);line-height:1.05}
+.tuile .etat{flex:none;border-radius:999px;padding:7px 15px;font-weight:800;font-size:clamp(17px,2.4vmin,26px);background:var(--orange);color:var(--orange-txt)}
+.tuile.ok .etat{background:var(--vert);color:#fff}
+.pied{flex:none;display:flex;gap:var(--g);align-items:center}
+.pied .b{flex:1;min-height:68px}
+.ligne-etat{flex:none;text-align:center;color:var(--doux);font-size:clamp(14px,1.7vmin,17px)}
+
+/* Étape */
+.etape{flex:1;min-height:0;display:grid;gap:var(--g);grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr)}
+.photo{position:relative;min-height:0;min-width:0;border-radius:var(--r);background:#05070A;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0;width:100%;height:100%}
+.photo svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.photo .pic{font-size:clamp(110px,30vmin,300px);line-height:1}
+.pic svg,.photo .pic svg{position:static;width:1.25em;height:1.25em;display:block}
+.photo .bon{position:absolute;left:12px;top:12px;background:var(--vert);border-radius:999px;padding:8px 18px;font-weight:800;font-size:clamp(17px,2.3vmin,24px)}
+.photo .bon.non{background:var(--rouge)} .photo .bon.info{background:#fff;color:#11151B}
+.photo .bientot{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(--doux);font-weight:600;font-size:18px}
+.photo .loupe{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.65);border-radius:999px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:26px}
+.photo .loupe.g{right:auto;left:12px} .photo .loupe.h{bottom:auto;top:12px}
+.repere{fill:none;stroke:var(--orange);vector-effect:non-scaling-stroke;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.repere.bord{stroke:#fff;stroke-width:15}
+.tete{fill:var(--orange);stroke:#fff;stroke-width:3.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.vit{animation:vit 1.5s ease-in-out infinite}
+@keyframes vit{50%{opacity:.45}}
+.cote{min-height:0;display:flex;flex-direction:column;gap:var(--g)}
+.dire{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;gap:10px}
+.dire .gr{color:var(--orange);font-weight:800;font-size:clamp(17px,2.2vmin,24px)}
+.dire h1{margin:0;font-size:clamp(30px,5.4vmin,60px);line-height:1.06;letter-spacing:-.01em;text-wrap:balance}
+.dire p{margin:0;font-size:clamp(20px,2.9vmin,32px);line-height:1.25;color:var(--doux);font-weight:600}
+.vues{display:flex;gap:var(--g);flex:none}
+.vues button{flex:1;min-width:0;border-radius:16px;overflow:hidden;background:var(--bloc);padding:0;border:4px solid var(--trait);font-weight:800;font-size:clamp(17px,2.6vmin,25px);line-height:1.1;display:flex;flex-direction:column}
+.vues .img{display:block;height:clamp(54px,13vmin,140px);width:100%;object-fit:cover}
+.vues span{padding:7px 6px;display:block;width:100%}
+.vues .v-ok{border-color:var(--vert2)} .vues .v-ko{border-color:var(--rouge2)} .vues .v-info{border-color:#8E9BAA}
+.vues .plat{justify-content:center;align-items:center;min-height:64px;background:var(--bloc2);border-color:transparent}
+.act{flex:none;display:grid;gap:var(--g);grid-template-columns:1fr 1fr}
+.act .b{min-height:clamp(72px,10vmin,104px)}
+.act .grand{grid-column:1/-1;min-height:clamp(92px,15vmin,160px);font-size:clamp(34px,6vmin,66px)}
+.act .large{grid-column:1/-1}
+.act .liens{grid-column:1/-1;display:flex;gap:var(--g)} .act .b.lien{flex:1;min-width:0;min-height:48px;padding:2px}
+
+@media (max-aspect-ratio:1/1){
+  .etape{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .dire{justify-content:flex-start;flex:none;overflow:visible}
+  .dire h1{font-size:clamp(28px,5.8vmin,56px)}
+}
+@media (max-height:700px) and (min-aspect-ratio:1/1){
+  .etape{grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr)}
+  .act .grand{min-height:70px;font-size:clamp(30px,5.6vmin,40px)} .act .b{min-height:56px} .vues .img{height:42px} .haut .b{min-height:52px} .act .b.lien{min-height:44px}
+  .dire{gap:4px} .dire .gr{font-size:15px} .dire h1{font-size:clamp(23px,4.9vmin,34px)} .dire p{font-size:18px;line-height:1.18} .b{min-height:54px}
+}
+@media (max-width:560px){
+  .etape{grid-template-rows:minmax(150px,1fr) auto}
+  .b{font-size:18px;min-height:56px;padding:8px 10px} .act .b{min-height:56px} .act .grand{min-height:72px;font-size:30px}
+  .tuile .bas{flex-direction:column;align-items:flex-start;padding:30px 10px 10px} .tuile .bas b{font-size:21px} .tuile .etat{font-size:15px;padding:4px 10px}
+  .dire h1{font-size:26px} .dire p{font-size:18px} .dire{gap:4px} .vues .img{height:44px} .go{font-size:25px}
+  .haut .b{min-width:52px;min-height:52px;padding:6px 12px} .haut .b .mot{display:none}
+  .photo .loupe{width:44px;height:44px;font-size:20px} .photo .bon{left:8px;top:8px;padding:5px 12px;font-size:14px}
+  .pied .b{font-size:15px;min-width:0;padding:6px;flex-direction:column;gap:2px}
+}
+
+/* Panneaux par-dessus */
+.voile{position:fixed;inset:0;background:#0B0E12;display:flex;flex-direction:column;gap:var(--g);z-index:20;
+  padding:max(var(--g),env(safe-area-inset-top)) max(var(--g),env(safe-area-inset-right)) max(var(--g),env(safe-area-inset-bottom)) max(var(--g),env(safe-area-inset-left))}
+.voile h2{margin:0;font-size:clamp(28px,4.8vmin,52px);line-height:1.08}
+.voile .corps{flex:1;min-height:0;display:grid;gap:var(--g);grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr)}
+.voile .plein{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.voile video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;border-radius:var(--r);background:#000}
+.pile{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--g)}
+.phr{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.phr li{display:flex;gap:14px;align-items:flex-start;background:var(--bloc);border-radius:16px;padding:14px 16px;font-size:var(--t,clamp(20px,3.3vmin,34px));font-weight:700;line-height:1.2}
+.phr.sert li{font-size:var(--t,clamp(22px,4.4vmin,44px))}
+.phr li>b{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--orange);color:var(--orange-txt);display:flex;align-items:center;justify-content:center;font-size:.86em}
+.phr.non li>b{background:var(--rouge);color:#fff} .phr.sert li>b{background:#fff;color:#11151B}
+.tel{background:#fff;color:#11151B;border-radius:var(--r);padding:14px 18px;font-weight:700;font-size:clamp(17px,2.2vmin,22px);display:block;text-decoration:none}
+.tel b{display:block;font-size:clamp(32px,5.6vmin,58px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.choix{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
+.choix .b{flex-direction:column;font-size:clamp(22px,3.6vmin,38px);background:var(--bloc2);border:4px solid var(--trait);min-height:96px}
+.choix .b i{font-size:clamp(44px,10vmin,100px)}
+.choix.pb .b{border-color:var(--rouge)}
+.bas-b{display:flex;gap:var(--g);flex:none}
+.duo{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--g);flex:none}
+.bas-b .b{flex:1;min-height:clamp(72px,11vmin,112px)}
+textarea,input[type=text],input[type=tel]{width:100%;font:inherit;font-size:22px;font-weight:600;color:#11151B;background:#fff;border:0;border-radius:16px;padding:16px;-webkit-user-select:text;user-select:text}
+textarea{resize:none;min-height:110px}
+label.c{font-weight:700;font-size:20px;color:var(--doux);display:block;margin-bottom:6px}
+.vignette{max-height:170px;border-radius:14px;align-self:flex-start}
+.info{background:var(--bloc);border-radius:16px;padding:14px 16px;font-size:clamp(18px,2.3vmin,24px);font-weight:600;line-height:1.3}
+.info.r{background:#4A120D}
+
+/* Fiches appareils */
+.app-liste{flex:1;min-height:0;overflow:auto;display:grid;gap:var(--g);grid-template-columns:repeat(auto-fill,minmax(210px,1fr));grid-auto-rows:minmax(165px,auto)}
+.app-liste button{position:relative;border-radius:var(--r);overflow:hidden;background:var(--bloc);padding:0;border:0;min-height:165px}
+.app-liste img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.app-liste .pic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:80px;padding-bottom:40px}
+.app-liste span.n{position:absolute;left:0;right:0;bottom:0;padding:30px 10px 10px;font-weight:800;font-size:20px;line-height:1.1;background:linear-gradient(transparent,rgba(0,0,0,.85) 40%)}
+.onglets{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.onglets .b{min-height:clamp(66px,9.5vmin,92px);font-size:clamp(15px,2.1vmin,22px);padding:6px;flex-direction:column;gap:2px}
+.onglets .b.on{background:#fff;color:#11151B}
+.onglets .b.on.o-ko{background:var(--rouge);color:#fff} .onglets .b.on.o-al{background:var(--orange);color:var(--orange-txt)}
+.fiche{flex:1;min-height:0;display:grid;gap:var(--g);grid-template-columns:minmax(0,1fr) minmax(320px,1.15fr)}
+.titre-f{min-width:0;flex:1} .titre-f h1{margin:0;font-size:clamp(24px,3.8vmin,42px);line-height:1.05} .titre-f small{color:var(--doux);font-weight:600;font-size:clamp(15px,2vmin,20px)}
+@media (max-aspect-ratio:1/1){
+  .voile .corps,.fiche{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.8fr) minmax(0,1.2fr)}
+  .onglets{grid-template-columns:repeat(3,1fr)}
+}
+/* Petites tablettes et GSM : à garder APRÈS les règles générales ci-dessus, sinon ces réglages sont annulés */
+@media (max-height:700px),(max-width:700px){
+  .phr{gap:8px} .phr li{padding:9px 12px;gap:10px;line-height:1.18} .info{font-size:17px;padding:9px 12px} .pile{gap:8px}
+  .tel{padding:8px 14px;font-size:16px} .tel b{font-size:30px} .bas-b .b{min-height:62px}
+  .app-liste{grid-template-columns:repeat(auto-fill,minmax(min(170px,46%),1fr))}
+}
+@media (max-width:560px){ .phr li{font-size:var(--t,18px)} .onglets .b{font-size:14px;min-height:54px} }
+
+/* Fins de parcours */
+.fin{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--g)}
+.fin h1{margin:0;font-size:clamp(34px,6.4vmin,68px);line-height:1.05;text-align:center}
+.restes{flex:1;min-height:0;overflow:auto;display:grid;gap:var(--g);grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-rows:190px}
+.restes button{position:relative;overflow:hidden;border-radius:var(--r);border:5px solid var(--orange);background:var(--bloc);padding:0}
+.restes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.restes .pic{position:absolute;inset:0 0 40px;display:flex;align-items:center;justify-content:center;font-size:76px}
+.restes span.n{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 10px;font-weight:800;font-size:20px;line-height:1.12;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.88) 40%)}
+
+#flash{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(23,128,58,.92);font-size:min(46vmin,360px);pointer-events:none;opacity:0;transition:opacity .12s}
+#flash.on{opacity:1}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:50;max-width:92vw;background:#fff;color:#11151B;border-radius:18px;padding:18px 26px;font-weight:800;font-size:clamp(19px,2.6vmin,27px);line-height:1.25;box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:center}
+#toast.bad{background:var(--rouge);color:#fff}
+@media (prefers-reduced-motion:reduce){.vit{animation:none}.b{transition:none}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<div id="sur"></div>
+<div id="flash" aria-hidden="true">✓</div>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<script src="contenu.js"></script>
+<script src="media/liste.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   GUIDE PHOTO — une action par écran, plein écran, hors ligne.
+   Le contenu (étapes, appareils) est dans contenu.js.
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const APP = $('#app'), SUR = $('#sur');
+const WEB = /^https?:$/.test(location.protocol); // faux si le fichier est ouvert d'un double-clic sur un PC
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const nowIso = () => new Date().toISOString();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const jour = () => new Date().toLocaleDateString('sv-SE', { timeZone:'Europe/Brussels' }); // AAAA-MM-JJ
+const heure = () => new Date().toLocaleTimeString('fr-BE', { timeZone:'Europe/Brussels', hour:'2-digit', minute:'2-digit' });
+const LISTE = typeof MEDIAS === 'object' ? MEDIAS : {};
+const media = f => 'media/' + f + (LISTE[f] ? '?v=' + LISTE[f] : '');
+const RECEPTION = ['Réception de l\'hôtel', '02 854 15 10'];
+const ETAPE = Object.fromEntries(ETAPES.map(e => [e.id, e]));
+const APPAREIL = Object.fromEntries(APPAREILS.map(a => [a.k, a]));
+
+/* ---------- Mémoire de la tablette ---------- */
+const lire = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (e) { return Object.assign({}, d); } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage plein ou refusé : le guide continue */ } };
+let J = lire('guide-pdj-jour', { date:'', faits:{} });
+const REG = () => lire('guide-pdj-reglages', { nom:'', tel:'' });
+// Chaque matin, toutes les étapes redeviennent « à faire »
+function verifierJour(){ if (J.date !== jour() || !J.faits){ J = { date:jour(), faits:{} }; ecrire('guide-pdj-jour', J); return true; } return false; }
+const fait = id => !!J.faits[id];
+function marquer(id, oui){ if (oui) J.faits[id] = nowIso(); else delete J.faits[id]; ecrire('guide-pdj-jour', J); }
+
+/* ---------- Parcours ---------- */
+const parcours = z => z === 'tout' ? ETAPES : ETAPES.filter(e => e.z === z);
+const titreDe = z => z === 'tout' ? 'Petit-déjeuner' : (ZONES.find(x => x.k === z) || {}).t || '';
+const compte = z => { const l = parcours(z); return { n:l.filter(e => fait(e.id)).length, t:l.length }; };
+let V = { n:'accueil' };      // écran affiché
+let retourEtape = null;       // étape d'où l'on vient quand on ouvre une fiche
+let bloqueJusqua = 0;         // évite de valider deux étapes d'un double appui
+
+let aRecharger = false; // une nouvelle version est arrivée : on l'affiche au prochain passage par l'accueil
+function recharger(){ sortie = true; location.replace(location.pathname); }
+function aller(v){ if (aRecharger && v.n === 'accueil') return recharger(); V = v; fermer(); rendre(); }
+function rendre(){
+  verifierJour();
+  ({ accueil:vueAccueil, etape:vueEtape, fin:vueFin, appareils:vueAppareils, appareil:vueAppareil }[V.n] || vueAccueil)();
+  soigner(APP); ajuster(APP); monterPhotos(APP);
+}
+
+/* ---------- Photos avec repères ---------- */
+const cadre = (img, m, o = {}) => img
+  ? `<div class="photo${o.zoom ? '" role="button" tabindex="0" aria-label="Agrandir la photo" data-zoom="1' : ''}" data-img="${esc(img)}" data-m="${esc(JSON.stringify(m || []))}">${o.bon ? `<span class="bon">✓ ${esc(typeof o.bon === 'string' ? o.bon : 'Le bon résultat')}</span>` : ''}${o.non ? `<span class="bon non">✗ ${esc(o.non)}</span>` : ''}${o.info ? `<span class="bon info">${esc(o.info)}</span>` : ''}${o.zoom ? '<span class="loupe" aria-hidden="true">🔍</span>' : ''}</div>`
+  : `<div class="photo"><span class="pic" aria-hidden="true">${picto(o.pic)}</span></div>`;
+// Pictogrammes dessinés ici : les emojis changent d'une tablette à l'autre
+const DESSINS = {
+  mains:'<svg viewBox="0 0 200 200"><path d="M58 26h62a30 30 0 0 1 30 30v10h-22V58a10 10 0 0 0-10-10H58z" fill="#C3CCD7"/><rect x="46" y="16" width="16" height="44" rx="6" fill="#8E9BAA"/><rect x="122" y="64" width="34" height="10" rx="4" fill="#8E9BAA"/><path d="M131 82v26M139 86v30M147 82v26" stroke="#5DB8FF" stroke-width="6" stroke-linecap="round"/><g fill="#FFC98F" stroke="#11151B" stroke-width="3"><rect x="34" y="112" width="20" height="54" rx="10" transform="rotate(-62 44 139)"/><rect x="62" y="116" width="92" height="22" rx="11"/><rect x="66" y="132" width="98" height="22" rx="11"/><rect x="66" y="148" width="92" height="22" rx="11"/><rect x="62" y="164" width="78" height="20" rx="10"/><path d="M20 124h50a14 14 0 0 1 14 14v32a14 14 0 0 1-14 14H20z"/></g><g fill="#fff" stroke="#5DB8FF" stroke-width="3"><circle cx="112" cy="126" r="13"/><circle cx="92" cy="142" r="9"/><circle cx="134" cy="146" r="11"/><circle cx="108" cy="158" r="8"/><circle cx="172" cy="118" r="7"/><circle cx="80" cy="104" r="6"/></g></svg>',
+  tablier:'<svg viewBox="0 0 200 200"><path d="M36 196c0-44 20-66 64-66s64 22 64 66z" fill="#3B4553"/><circle cx="100" cy="84" r="34" fill="#FFC98F"/><path d="M88 112h24v24a12 12 0 0 1-24 0z" fill="#FFC98F"/><circle cx="88" cy="88" r="4" fill="#11151B"/><circle cx="112" cy="88" r="4" fill="#11151B"/><path d="M88 101q12 9 24 0" fill="none" stroke="#11151B" stroke-width="4" stroke-linecap="round"/><path d="M58 74C46 40 74 14 100 14s54 26 42 60q-7 9-14 0-7 9-14 0-7 9-14 0-7 9-14 0-7 9-14 0-7 9-14 0z" fill="#fff" stroke="#5DB8FF" stroke-width="4"/><path d="M80 34q-8 10-8 24M100 30v28M120 34q8 10 8 24" fill="none" stroke="#B9DFFF" stroke-width="4" stroke-linecap="round"/><path d="M76 134l6 22h36l6-22M66 196v-34a6 6 0 0 1 6-6h56a6 6 0 0 1 6 6v34z" fill="#2F6FED" stroke="#fff" stroke-width="4"/><path d="M84 178h32" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>'
+};
+const picto = p => DESSINS[p] || esc(p || '📷');
+function monterPhotos(racine){
+  $$('.photo[data-img]', racine).forEach(d => {
+    const nom = d.dataset.img, m = JSON.parse(d.dataset.m), im = new Image();
+    im.onload = () => { if (!d.isConnected) return; d._p = [im.naturalWidth, im.naturalHeight, m]; d.insertAdjacentHTML('afterbegin', dessin(media(nom + '.jpg'), ...d._p, d.dataset.zoom ? d.clientWidth / d.clientHeight : 0)); placerLoupe(d); };
+    im.onerror = () => { if (d.isConnected) d.insertAdjacentHTML('afterbegin', '<span class="pic" aria-hidden="true">📷</span><span class="bientot">Photo pas encore chargée</span>'); };
+    im.src = media(nom + '.jpg');
+  });
+}
+// La loupe se met dans un coin où elle ne cache aucun repère
+function placerLoupe(d){
+  const l = $('.loupe', d); if (!l) return;
+  const libre = c => { l.className = 'loupe ' + c; const a = l.getBoundingClientRect(); return $$('.vit', d).every(g => { const b = g.getBoundingClientRect(); return a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom; }); };
+  if (!['', 'g', 'h'].some(libre)) l.className = 'loupe';
+}
+// Pas de « ? » ni de « : » seul en début de ligne.
+// Le signe marche/arrêt manque dans les polices de certaines tablettes (carré vide) : il est dessiné ici
+const MARCHE = '<svg class="marche" viewBox="0 0 24 24" role="img" aria-label="marche/arrêt"><path d="M12 3v9M6.6 6.2a8 8 0 1 0 10.8 0"/></svg>';
+function soigner(r){
+  const signes = [];
+  for (const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); w.nextNode();){
+    const n = w.currentNode, t = n.data.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (?=°C|minutes?\b|secondes?\b|heures?\b|ans\b)/g, '$1\u00a0');
+    if (t !== n.data) n.data = t;
+    if (t.includes('⏻')) signes.push(n);
+  }
+  signes.forEach(n => { const s = document.createElement('span'); s.innerHTML = n.data.split('⏻').map(esc).join(MARCHE); n.replaceWith(...s.childNodes); });
+}
+// Beaucoup de phrases sur un petit écran : on les réduit un peu, pour éviter de faire défiler
+function ajuster(r){
+  $$('.pile', r).forEach(p => {
+    const l = $('.phr', p), li = $('.phr li', p); if (!li) return;
+    l.style.setProperty('--t', '');
+    for (let t = parseFloat(getComputedStyle(li).fontSize); t > 17 && p.scrollHeight > p.clientHeight + 1;){ t -= 1; l.style.setProperty('--t', t + 'px'); }
+  });
+}
+// Photo très large ou très haute : on montre l'endroit utile en plus grand (au moins 60 % de la photo).
+// La loupe ouvre toujours la photo entière.
+function recadrer(W, H, m, boite){
+  if (!boite || !m.length) return [0, 0, W, H];
+  const bords = (i, T, rayon) => { const v = m.flatMap(k => k[0] === 'c' ? [k[i] * T / 100 - rayon(k), k[i] * T / 100 + rayon(k)] : [k[i] * T / 100, k[i + 2] * T / 100]); return [Math.min(...v) - T * .05, Math.max(...v) + T * .05]; };
+  const coupe = (T, cible, [a, b]) => { const t = Math.min(T, Math.max(cible, T * .6, b - a)); return [Math.min(Math.max((a + b - t) / 2, 0), T - t), t]; };
+  if (W / H > boite){ const [x, w] = coupe(W, H * boite, bords(1, W, k => k[3] * W / 100)); return [x, 0, w, H]; }
+  const [y, h] = coupe(H, W / boite, bords(2, H, k => k[4] ? k[4] * H / 100 : k[3] * W / 100)); return [0, y, W, h];
+}
+let numMasque = 0;
+function dessin(src, W, H, m, boite){
+  const px = x => x * W / 100, py = y => y * H / 100, u = Math.max(W, H * 1.3) / 100, id = 'q' + (++numMasque);
+  const ronds = m.filter(k => k[0] === 'c').map(k => ({ x:px(k[1]), y:py(k[2]), rx:px(k[3]), ry:k[4] ? py(k[4]) : px(k[3]) }));
+  const el = (o, c) => `<ellipse class="${c}" cx="${o.x}" cy="${o.y}" rx="${o.rx}" ry="${o.ry}"/>`;
+  // Tout sauf l'endroit utile est légèrement assombri
+  const ombre = ronds.length ? `<mask id="${id}"><rect width="${W}" height="${H}" fill="#fff"/>${ronds.map(o => `<ellipse cx="${o.x}" cy="${o.y}" rx="${o.rx}" ry="${o.ry}" fill="#000"/>`).join('')}</mask><rect width="${W}" height="${H}" fill="#000" opacity=".34" mask="url(#${id})"/>` : '';
+  const fleches = m.filter(k => k[0] === 'f').map(k => {
+    const [x1, y1, x2, y2] = [px(k[1]), py(k[2]), px(k[3]), py(k[4])], a = Math.atan2(y2 - y1, x2 - x1), t = u * 5.2;
+    const p = (d, b) => `${x2 - Math.cos(a) * d + Math.cos(a + Math.PI / 2) * b},${y2 - Math.sin(a) * d + Math.sin(a + Math.PI / 2) * b}`;
+    const bx = x2 - Math.cos(a) * t * .8, by = y2 - Math.sin(a) * t * .8, l = c => `<path class="${c}" d="M${x1} ${y1}L${bx} ${by}"/>`;
+    return `<g class="vit">${l('repere bord')}${l('repere')}<polygon class="tete" points="${x2},${y2} ${p(t, t * .62)} ${p(t, -t * .62)}"/></g>`;
+  }).join('');
+  return `<svg viewBox="${recadrer(W, H, m, boite).join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Photo de l'étape"><image href="${src}" width="${W}" height="${H}"/>${ombre}${ronds.map(o => `<g class="vit">${el(o, 'repere bord')}${el(o, 'repere')}</g>`).join('')}${fleches}</svg>`;
+}
+const vignette = (e, c = '') => e.img ? `<img${c} src="${media(e.img + '.jpg')}" alt="" loading="lazy">` : `<span class="pic" aria-hidden="true">${picto(e.pic)}</span>`;
+
+/* ============================================================
+   ACCUEIL
+   ============================================================ */
+function vueAccueil(){
+  const c = compte('tout'), suiv = ETAPES.find(e => !fait(e.id));
+  APP.innerHTML = `
+    <header class="acc-tete"><button class="logo" id="logo" aria-label="Menu du responsable : appui long de 3 secondes">Mise en place du petit-déjeuner<small>Adagio Access Brussels Delta</small></button><span class="heure" id="heure">${heure()}</span></header>
+    <button class="b go ${suiv ? 'orange' : 'vert'}" id="go"><span>${!suiv ? '✓ Tout est prêt !' : c.n ? '▶ Continuer' : '▶ Commencer'}<small>${suiv ? (c.n ? `${c.n}/${c.t} étapes · ` : '') + esc(suiv.t) : `${c.t}/${c.t} étapes`}</small></span></button>
+    <section class="tuiles">${ZONES.map(z => { const k = compte(z.k), ok = k.n === k.t;
+      return `<button class="tuile${ok ? ' ok' : ''}" data-z="${z.k}" aria-label="${esc(z.t)}, ${k.n} étapes faites sur ${k.t}"><img src="${media(z.img + '.jpg')}" alt=""${z.pos ? ` style="object-position:${z.pos}"` : ''}><span class="bas"><b>${esc(z.t)}</b><span class="etat">${ok ? '✓ Fait' : k.n + '/' + k.t}</span></span></button>`; }).join('')}</section>
+    <footer class="pied"><button class="b" id="apps"><i>⚙️</i>Comment ça marche</button><button class="b" id="aide"><i>📞</i>Appeler</button><button class="b rouge" id="pb"><i>⚠️</i>Signaler un problème</button></footer>
+    <div class="ligne-etat" id="etat"></div>`;
+  $('#go').onclick = () => suiv ? ouvrirEtape('tout', suiv.id) : aller({ n:'fin', z:'tout' });
+  $$('.tuile').forEach(b => b.onclick = () => { const l = parcours(b.dataset.z), s = l.find(e => !fait(e.id)); s ? ouvrirEtape(b.dataset.z, s.id) : aller({ n:'fin', z:b.dataset.z }); });
+  $('#apps').onclick = () => { retourEtape = null; aller({ n:'appareils' }); };
+  $('#aide').onclick = panneauAppeler;
+  $('#pb').onclick = () => panneauProbleme({ quoi:'Mise en place du petit-déjeuner' });
+  appuiLong($('#logo'), menuResponsable);
+  majEtat();
+}
+
+/* ============================================================
+   ÉTAPE : une photo, une action
+   ============================================================ */
+function ouvrirEtape(z, id){ aller({ n:'etape', z, id }); }
+function barre(z, id){
+  const l = parcours(z), c = compte(z), ici = l.findIndex(e => e.id === id);
+  return `<div class="prog"><div class="l"><span>${esc(titreDe(z))}</span><b>${c.n}/${c.t} étapes</b></div>
+    <div class="seg" role="progressbar" aria-valuemin="0" aria-valuemax="${c.t}" aria-valuenow="${c.n}" aria-label="${c.n} étapes faites sur ${c.t}">${l.map((e, i) => `<i class="${i === ici ? 'ici' : fait(e.id) ? 'ok' : i < ici ? 'reste' : ''}"></i>`).join('')}</div></div>`;
+}
+// Vignettes « ok » et « ko » : [image, légende, titre, repères]. Titre avec ✓ = bon résultat ; sans ✓ = simple aide (« Où est-ce ? »)
+const titreVue = (k, x) => x[2] || (k === 'ok' ? '✓ Bon résultat' : '✗ À éviter');
+const badge = (k, x) => { const t = titreVue(k, x), n = t.replace(/^[✓✗] /, ''); return k === 'ko' ? { non:n } : t[0] === '✓' ? { bon:n } : { info:n }; };
+const vignetteVue = (k, x) => `<button class="${k === 'ko' ? 'v-ko' : titreVue(k, x)[0] === '✓' ? 'v-ok' : 'v-info'}" data-vue="${k}"><img class="img" src="${media(x[0] + '.jpg')}" alt=""><span>${esc(titreVue(k, x))}</span></button>`;
+function vueEtape(){
+  const e = ETAPE[V.id]; if (!e) return aller({ n:'accueil' });
+  const l = parcours(V.z), i = l.findIndex(x => x.id === e.id), ok = fait(e.id), a = APPAREIL[e.app];
+  const vues = [];
+  if (e.ok) vues.push(vignetteVue('ok', e.ok));
+  if (e.ko) vues.push(vignetteVue('ko', e.ko));
+  if (e.v) vues.push(`<button class="plat" data-vue="video"><span>▶ ${esc(e.vT || 'Voir le geste')}</span></button>`);
+  if (a) vues.push(`<button class="plat" data-vue="app"><span>⚙️ Comment ça marche</span></button>`);
+  if (e.lien) vues.push(`<button class="plat" data-vue="lien"><span>↗ ${esc(e.lienT || 'Ouvrir')}</span></button>`);
+  APP.innerHTML = `
+    <header class="haut"><button class="b" id="maison" aria-label="Accueil"><i>🏠</i></button>${barre(V.z, e.id)}<button class="b" id="avant" aria-label="Étape précédente"${i > 0 ? '' : ' style="visibility:hidden"'}><i>◀</i><span class="mot">Retour</span></button></header>
+    <section class="etape">
+      ${cadre(e.img, e.m, { zoom:!!e.img, bon:e.r, pic:e.pic })}
+      <div class="cote">
+        <div class="dire"><div class="gr">${esc(e.g)}</div><h1>${esc(e.t)}</h1><p>${esc(e.d)}</p></div>
+        ${vues.length ? `<div class="vues">${vues.join('')}</div>` : ''}
+        <div class="act">
+          <button class="b grand ${ok ? 'fait' : 'vert'}" id="fait" aria-pressed="${ok}">✓ ${ok ? 'C\'est fait' : 'Fait'}</button>
+          <button class="b orange" id="suivant">Étape suivante ▶</button>
+          <button class="b blanc" id="bloque"><i>✋</i>Je suis bloqué</button>
+          <button class="b rouge large" id="pb"><i>⚠️</i>Signaler un problème</button>
+          <div class="liens">${ok ? '<button class="b lien" id="defaire">↩ Remettre à faire</button>' : ''}<button class="b lien" id="err">✏️ Signaler une erreur${ok ? '' : ' dans le guide'}</button></div>
+        </div>
+      </div>
+    </section>`;
+  $('#maison').onclick = () => aller({ n:'accueil' });
+  $('#avant').onclick = () => { if (i > 0) ouvrirEtape(V.z, l[i - 1].id); };
+  $('#fait').onclick = () => {
+    if (Date.now() < bloqueJusqua) return;
+    if (ok){ bloqueJusqua = Date.now() + 350; return suivante(l, i); } // déjà fait : on avance, on n'efface rien
+    marquer(e.id, true); bloqueJusqua = Date.now() + 900;
+    flash(); setTimeout(() => { if (V.n === 'etape' && V.id === e.id) suivante(l, i); }, 420);
+  };
+  const df = $('#defaire'); if (df) df.onclick = () => { marquer(e.id, false); rendre(); toast('Étape remise « à faire »'); };
+  $('#suivant').onclick = () => { if (Date.now() < bloqueJusqua) return; bloqueJusqua = Date.now() + 350; suivante(l, i); };
+  $('#bloque').onclick = () => panneauBloque(e);
+  $('#pb').onclick = () => panneauProbleme({ quoi:e.t, etape:e });
+  $('#err').onclick = () => panneauErreur(e);
+  $$('[data-vue]').forEach(b => b.onclick = () => {
+    const k = b.dataset.vue;
+    if (k === 'ok' || k === 'ko') panneauPhoto(e[k][0], e[k][3], e[k][1], badge(k, e[k]));
+    if (k === 'video') panneauVideo(e.v, e.t);
+    if (k === 'app') ouvrirFiche(e.app, 'sert');
+    if (k === 'lien') sortir(e.lien);
+  });
+  const z = $('[data-zoom]'); if (z) z.onclick = () => panneauPhoto(e.img, e.m, e.t, {});
+  // Photo suivante déjà prête : pas d'attente entre deux écrans
+  const s = l[i + 1]; if (s && s.img) new Image().src = media(s.img + '.jpg');
+}
+// Prochaine étape pas encore faite après celle-ci ; sinon écran de fin (avec ce qui reste)
+function suivante(l, i){
+  const s = l.slice(i + 1).find(x => !fait(x.id));
+  s ? ouvrirEtape(V.z, s.id) : aller({ n:'fin', z:V.z });
+}
+
+/* ============================================================
+   FIN D'UN PARCOURS
+   ============================================================ */
+function vueFin(){
+  const l = parcours(V.z), reste = l.filter(e => !fait(e.id)), autre = ETAPES.find(e => !fait(e.id)), z = V.z;
+  if (reste.length){
+    APP.innerHTML = `<header class="haut"><button class="b" id="maison" aria-label="Accueil"><i>🏠</i></button>${barre(z, '')}</header>
+      <section class="fin"><h1 style="color:var(--orange)">Encore ${reste.length} étape${reste.length > 1 ? 's' : ''} à faire</h1>
+      <div class="restes">${reste.map(e => `<button data-id="${e.id}">${vignette(e)}<span class="n">${esc(e.t)}</span></button>`).join('')}</div></section>`;
+    $$('.restes button').forEach(b => b.onclick = () => ouvrirEtape(z, b.dataset.id));
+  } else {
+    const tout = !autre;
+    APP.innerHTML = `<header class="haut"><button class="b" id="maison" aria-label="Accueil"><i>🏠</i></button>${barre(z, '')}</header>
+      <section class="fin"><h1 style="color:var(--vert2)">✓ ${tout ? 'Le petit-déjeuner est prêt !' : `Bravo ! « ${esc(titreDe(z))} » est fait`}</h1>
+      <div style="flex:1;min-height:0">${cadre(tout ? 'r-buffet' : (ZONES.find(x => x.k === z) || {}).img, [])}</div>
+      <div class="bas-b">${tout ? '<button class="b vert" id="pdj">Ouvrir l\'app PDJ</button>' : `<button class="b orange" id="cont"><span>▶ Continuer<br><small>${esc(autre.t)}</small></span></button>`}</div></section>`;
+    if (tout) $('#pdj').onclick = () => sortir('../'); else $('#cont').onclick = () => ouvrirEtape('tout', autre.id);
+  }
+  $('#maison').onclick = () => aller({ n:'accueil' });
+}
+
+/* ============================================================
+   COMMENT ÇA MARCHE
+   ============================================================ */
+const ONGLETS = [['sert', '❓', 'À quoi ça sert', ''], ['allumer', '🔘', 'Allumer', ''], ['regler', '🎚️', 'Régler', ''], ['interdit', '🚫', 'Ne pas toucher', 'o-ko'], ['alerte', '⚠️', 'Alerte', 'o-al'], ['panne', '🔧', 'En panne', 'o-ko']];
+function ouvrirFiche(k, o){ if (V.n === 'etape') retourEtape = { z:V.z, id:V.id }; aller({ n:'appareil', k, o:o || 'sert' }); }
+function retourFiche(){ if (retourEtape){ const r = retourEtape; retourEtape = null; ouvrirEtape(r.z, r.id); } else aller({ n:'appareils' }); }
+function vueAppareils(){
+  APP.innerHTML = `<header class="haut"><button class="b" id="maison" aria-label="Accueil"><i>🏠</i></button><div class="titre-f"><h1>Comment ça marche</h1><small>Touchez la photo de l'appareil</small></div></header>
+    <section class="app-liste">${APPAREILS.map(a => `<button data-k="${a.k}">${vignette(a)}<span class="n">${esc(a.t)}</span></button>`).join('')}</section>`;
+  $('#maison').onclick = () => aller({ n:'accueil' });
+  $$('.app-liste button').forEach(b => b.onclick = () => ouvrirFiche(b.dataset.k));
+}
+function vueAppareil(){
+  const a = APPAREIL[V.k]; if (!a) return aller({ n:'appareils' });
+  const o = V.o, vue = o === 'sert' ? null : (a.vues || {})[o], img = vue ? vue[0] : a.img, m = vue ? vue[1] : a.im;
+  const phrases = o === 'sert' ? [a.sert] : a[o] || [], tels = o === 'panne' ? a.tel || [] : [];
+  APP.innerHTML = `<header class="haut"><button class="b" id="ret"><i>◀</i><span class="mot">${retourEtape ? 'Retour à l\'étape' : 'Appareils'}</span></button><div class="titre-f"><h1>${esc(a.t)}</h1><small>${esc(a.modele)} · ${esc(a.ou)}</small></div></header>
+    <nav class="onglets">${ONGLETS.map(([k, ic, t, c]) => `<button class="b ${c}${k === o ? ' on' : ''}" data-o="${k}" aria-pressed="${k === o}"><i>${ic}</i>${esc(t)}</button>`).join('')}</nav>
+    <section class="fiche">${cadre(img, m, { zoom:!!img, pic:a.pic })}
+      <div class="pile"><ol class="phr ${o === 'interdit' ? 'non' : o === 'sert' ? 'sert' : ''}">${phrases.map((p, i) => `<li><b>${o === 'interdit' ? '✗' : o === 'alerte' ? '!' : o === 'sert' ? 'i' : i + 1}</b><span>${esc(p)}</span></li>`).join('')}</ol>
+      ${a.v && (o === 'allumer' || o === 'regler') ? '<button class="b" id="vid">▶ Voir le geste</button>' : ''}
+      ${tels.map(([n, t]) => `<div class="info">Dépannage, pour le responsable :<br>${esc(n)} · <b>${esc(t)}</b></div>`).join('')}
+      ${o === 'panne' ? '<div class="bas-b"><button class="b rouge" id="pbapp"><i>⚠️</i>Signaler la panne</button><button class="b blanc" id="tel"><i>📞</i>Appeler le responsable</button></div>' : ''}</div></section>`;
+  $('#ret').onclick = retourFiche;
+  $$('[data-o]').forEach(b => b.onclick = () => { V.o = b.dataset.o; rendre(); });
+  const w = (s, f) => { const b = $(s); if (b) b.onclick = f; };
+  w('#vid', () => panneauVideo(a.v, a.t)); w('#pbapp', () => panneauProbleme({ quoi:a.t + ' (' + a.modele + ')', type:1 })); w('#tel', panneauAppeler);
+  w('[data-zoom]', () => panneauPhoto(img, m, a.t, {}));
+}
+
+/* ============================================================
+   PANNEAUX
+   ============================================================ */
+function panneau(html){ SUR.innerHTML = `<div class="voile" role="dialog" aria-modal="true">${html}</div>`; soigner(SUR); ajuster(SUR); monterPhotos(SUR); $$('[data-ferme]', SUR).forEach(b => b.onclick = fermer); }
+let urlVideo = '';
+function fermer(){ SUR.innerHTML = ''; if (urlVideo){ URL.revokeObjectURL(urlVideo); urlVideo = ''; } }
+const FERMER = (t = 'Fermer') => `<button class="b blanc" data-ferme>${t}</button>`;
+function panneauPhoto(img, m, titre, o){ panneau(`<h2>${esc(titre)}</h2><div style="flex:1;min-height:0">${cadre(img, m, o)}</div><div class="bas-b">${FERMER()}</div>`); }
+let numVideo = 0; // une vidéo lente ne doit jamais s'afficher dans un autre panneau
+async function panneauVideo(v, titre){
+  const moi = ++numVideo;
+  panneau(`<h2>${esc(titre)}</h2><div class="plein" id="pv"><p class="info">Chargement de la vidéo…</p></div><div class="bas-b">${FERMER('J\'ai compris')}</div>`);
+  try {
+    let b = null; if (WEB){ const r = await fetch(media(v + '.mp4')); if (!r.ok) throw new Error(r.status); b = await r.blob(); }
+    const pv = $('#pv'); if (!pv || moi !== numVideo) return;
+    urlVideo = b ? URL.createObjectURL(b) : '';
+    pv.innerHTML = '<video autoplay muted loop playsinline disablepictureinpicture></video>'; const e = $('video', pv); e.muted = true; e.src = urlVideo || media(v + '.mp4'); e.play().catch(() => { e.controls = true; });
+  } catch (e) { const pv = $('#pv'); if (pv && moi === numVideo) pv.innerHTML = '<p class="info">La vidéo n\'est pas encore sur la tablette. Reconnectez le Wi-Fi une fois.</p>'; }
+}
+const chiffres = t => String(t).replace(/[^\d+]/g, '');
+// Sur un GSM, toucher le numéro appelle. Sur une tablette, on le lit seulement : toucher ferait sortir du guide
+const gsm = Math.min(screen.width, screen.height) < 560;
+const numero = (qui, n) => `<${gsm ? `a href="tel:${esc(chiffres(n))}"` : 'div'} class="tel">${esc(qui)}<b>${esc(n)}</b></${gsm ? 'a' : 'div'}>`;
+function telephones(){
+  const r = REG();
+  return (r.tel ? numero(r.nom ? 'Responsable : ' + r.nom : 'Responsable', r.tel) : '') + numero(...RECEPTION);
+}
+function panneauAppeler(){ panneau(`<h2>Demandez de l'aide</h2><div class="pile" style="flex:1">${telephones()}<p class="info r">Blessure grave ou feu : appelez le 112.</p></div><div class="bas-b">${FERMER()}</div>`); }
+// « Je suis bloqué » : photo de secours, 2 ou 3 repères, numéro du responsable
+function panneauBloque(e){
+  const a = APPAREIL[e.app], sec = e.ok ? [e.ok[0], e.ok[3], e.ok[2] ? badge('ok', e.ok) : { bon:'Voici le résultat à obtenir' }] : [e.img, e.m, { pic:e.pic }];
+  panneau(`<h2>Pas de panique. Regardez.</h2><div class="corps">${cadre(sec[0], sec[1], sec[2])}
+    <div class="pile"><ol class="phr">${(e.aide || []).map((t, i) => `<li><b>${i + 1}</b><span>${esc(t)}</span></li>`).join('')}</ol>
+    ${e.v || a ? `<div class="duo">${e.v ? '<button class="b" id="bv">▶ Voir le geste</button>' : ''}${a ? '<button class="b" id="ba">⚙️ Comment ça marche</button>' : ''}</div>` : ''}${telephones()}</div></div><div class="bas-b">${FERMER('✓ C\'est bon, je continue')}</div>`);
+  const v = $('#bv'); if (v) v.onclick = () => panneauVideo(e.v, e.t);
+  const f = $('#ba'); if (f) f.onclick = () => ouvrirFiche(e.app, 'allumer');
+}
+
+/* ---------- Signaler un problème : 1. choisir un dessin  2. envoyer ---------- */
+const PROBLEMES = [['📦', 'Il manque un produit', 'Autre'], ['🔌', 'Un appareil ne marche pas', 'Panne d\'équipement'], ['🗑️', 'Produit abîmé ou périmé', 'Produit périmé / suspect'], ['🤕', 'Blessure ou danger', 'Blessure / accident']];
+function panneauProbleme(ctx){
+  if (ctx.type !== undefined) return envoyerProbleme(ctx, PROBLEMES[ctx.type]);
+  panneau(`<h2>Quel est le problème ?</h2><div class="choix pb">${PROBLEMES.map((p, i) => `<button class="b" data-p="${i}"><i>${p[0]}</i>${esc(p[1])}</button>`).join('')}</div><div class="bas-b">${FERMER('Annuler')}</div>`);
+  $$('[data-p]').forEach(b => b.onclick = () => envoyerProbleme(ctx, PROBLEMES[+b.dataset.p]));
+}
+function envoyerProbleme(ctx, p){
+  formulaire({
+    titre:`${p[0]} ${p[1]}`, sous:ctx.quoi, alerte:p[0] === '🤕' ? 'Blessure grave : appelez d\'abord le 112.' : '', bouton:'Envoyer au responsable', couleur:'rouge',
+    envoi: async (texte, photo) => signalerEcart({ cat:p[2], obj:ctx.quoi, note:p[1] + (texte ? ' : ' + texte : '') + (ctx.etape ? ` (guide photo, étape « ${ctx.etape.t} »)` : ' (guide photo)'), photo })
+  });
+}
+/* ---------- Signaler une erreur dans le guide : l'équipe corrige la procédure ---------- */
+const ERREURS = [['📷', 'La photo n\'est pas la bonne'], ['📝', 'Le texte est faux'], ['🔀', 'Ce n\'est pas le bon moment'], ['➕', 'Il manque une étape']];
+function panneauErreur(e){
+  const num = ETAPES.indexOf(e) + 1;
+  panneau(`<h2>Quelle est l'erreur ?</h2><div class="choix">${ERREURS.map((p, i) => `<button class="b" data-p="${i}"><i>${p[0]}</i>${esc(p[1])}</button>`).join('')}</div><div class="bas-b">${FERMER('Annuler')}</div>`);
+  $$('[data-p]').forEach(b => b.onclick = () => { const p = ERREURS[+b.dataset.p];
+    formulaire({ titre:`${p[0]} ${p[1]}`, sous:`Étape ${num} : ${e.t}`, bouton:'Envoyer la correction', couleur:'orange',
+      envoi: async (texte, photo) => signalerErreur(`GUIDE PHOTO À CORRIGER\nÉtape ${num} : ${e.t} (repère « ${e.id} »)\nErreur : ${p[1]}${texte ? '\nPrécision : ' + texte : ''}`, photo) }); });
+}
+function formulaire(f){
+  let photo = null, parti = false;
+  panneau(`<h2>${esc(f.titre)}</h2><div class="pile" style="flex:1"><div class="info">${esc(f.sous)}</div>${f.alerte ? `<div class="info r">${esc(f.alerte)}</div>` : ''}
+    <div id="vph"></div><button class="b" id="ph"><i>📷</i>Ajouter une photo</button>
+    <div><label class="c" for="tx">Écrire un mot (pas obligatoire)</label><textarea id="tx" maxlength="600"></textarea></div></div>
+    <div class="bas-b">${FERMER('Annuler')}<button class="b ${f.couleur}" id="env">${esc(f.bouton)}</button></div>`);
+  $('#ph').onclick = async () => { try { const p = await prendrePhoto(); if (p && $('#vph')){ photo = p; $('#vph').innerHTML = `<img class="vignette" src="${p}" alt="Photo ajoutée">`; $('#ph').innerHTML = '<i>📷</i>Changer la photo'; } } catch (e) { toast('Photo illisible, essayez encore', true); } };
+  $('#env').onclick = async () => {
+    if (parti) return; parti = true;
+    try { const r = await f.envoi($('#tx').value.trim(), photo); fermer(); toast(r.t, r.bad); }
+    catch (e) { parti = false; toast('Pas enregistré. Appelez le responsable.', true); }
+  };
+}
+function prendrePhoto(){
+  return new Promise((res, rej) => {
+    const c = $('#cam'); c.value = '';
+    c.onchange = () => { const f = c.files && c.files[0]; f ? reduire(f).then(res, rej) : res(null); };
+    c.click();
+  });
+}
+async function reduire(f){
+  const url = URL.createObjectURL(f);
+  try {
+    const i = await new Promise((res, rej) => { const x = new Image(); x.onload = () => res(x); x.onerror = rej; x.src = url; });
+    const r = Math.min(1, 1400 / Math.max(i.width, i.height)), c = document.createElement('canvas');
+    c.width = Math.round(i.width * r); c.height = Math.round(i.height * r); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .7);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ============================================================
+   ENVOI : même base et même file d'attente que l'app PDJ & Hygiène
+   (mêmes tables ; sans numéro de version : on suit celle de l'app PDJ)
+   ============================================================ */
+const Base = (() => {
+  let p = null;
+  const ouvrir = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open('aabd-pdj');
+    r.onupgradeneeded = () => { const db = r.result;
+      ['services:id', 'outbox:eventId', 'engagements:id'].forEach(s => { const [n, k] = s.split(':'); if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath:k }); });
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta'); };
+    r.onsuccess = () => { const db = r.result; db.onversionchange = () => { db.close(); p = null; }; res(db); }; r.onerror = () => { p = null; rej(r.error); };
+  }));
+  const run = async (s, mode, fn) => { const db = await ouvrir(); return new Promise((res, rej) => {
+    const tx = db.transaction(s, mode), q = fn(tx.objectStore(s)); let out; if (q) q.onsuccess = () => { out = q.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('Annulé')); }); };
+  return { all:s => run(s, 'readonly', t => t.getAll()), get:(s, k) => run(s, 'readonly', t => t.get(k)), put:(s, v) => run(s, 'readwrite', t => t.put(v)), del:(s, k) => run(s, 'readwrite', t => t.delete(k)),
+    // relecture et écriture dans la même transaction : on n'écrase jamais ce que l'app PDJ vient d'écrire
+    modifier:(s, k, fn) => run(s, 'readwrite', t => { const q = t.get(k); q.addEventListener('success', () => { if (q.result){ fn(q.result); t.put(q.result); } }); return null; }) };
+})();
+const reglagesPdj = async () => (await Base.get('meta', 'settings').catch(() => null)) || {};
+const relie = s => /^https:\/\/script\.google\.com\/.+\/exec$/.test(s.relayUrl || '') && !!s.token;
+async function serviceOuvert(){
+  const s = (await Base.all('services')).filter(x => !x.closedAt).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0];
+  return s && s.date === jour() ? s : null;
+}
+async function deposer(kind, charge, att){
+  const ev = { eventId:kind + '-' + uid(), kind, createdAt:nowIso(), tries:0, lastError:'', payload:Object.assign({ kind }, charge), attachments:att };
+  ev.payload.eventId = ev.eventId; await Base.put('outbox', ev);
+  const s = await reglagesPdj();
+  if (relie(s) && navigator.onLine) vider().then(() => Base.get('outbox', ev.eventId)).then(r => toast(r ? '✓ Enregistré. L\'envoi se fera tout seul.' : '✓ Envoyé. Merci !')).catch(() => {});
+  if (!relie(s)) return { t:'Gardé sur la tablette. Elle n\'est pas encore reliée : prévenez aussi le responsable.', bad:true };
+  return { t:navigator.onLine ? '✓ Enregistré. Envoi en cours…' : '✓ Enregistré. Envoi dès que le Wi-Fi revient.' };
+}
+async function signalerEcart({ cat, obj, note, photo }){
+  const s = await serviceOuvert(), at = nowIso(), qui = (s && s.operator) || 'Équipe PDJ';
+  const sv = s ? { id:s.id, date:s.date, operator:s.operator } : { id:'GUIDE-' + jour().replace(/-/g, ''), date:jour(), operator:qui };
+  const e = { id:uid(), at, by:qui, ctx:'signal', cat, obj, val:'', verdict:'Signalé', note, action:'À traiter par le responsable', direct:true, guide:true };
+  const r = await deposer('ecart', { service:sv, ecart:Object.assign({}, e, { photo:!!photo }) }, photo ? [{ name:`Ecart ${sv.id} ${e.id}.jpg`, mime:'image/jpeg', data:photo.split(',')[1] }] : []);
+  // Le problème figure aussi dans le rapport de fin de service
+  if (s) await Base.modifier('services', s.id, x => { x.ecarts = (x.ecarts || []).concat([Object.assign({}, e, { photo })]); }).catch(() => {});
+  return r;
+}
+async function signalerErreur(texte, photo){
+  const s = await serviceOuvert(), de = (s && s.operator) || 'Équipe PDJ';
+  return deposer('message_equipe', { message:{ de, pour:'', vers:'', texte, at:nowIso(), photos:photo ? 1 : 0, service:s ? s.id : '' } }, photo ? [{ name:'Guide photo a corriger.jpg', mime:'image/jpeg', data:photo.split(',')[1] }] : []);
+}
+let envoiEnCours = null;
+const vider = () => envoiEnCours || (envoiEnCours = envoyerTout().finally(() => { envoiEnCours = null; majEtat(); }));
+async function envoyerTout(){
+  if (!navigator.onLine) return;
+  try {
+    const s = await reglagesPdj(); if (!relie(s)) return;
+    const prochain = async () => (await Base.all('outbox')).filter(e => e.kind === 'ecart' || e.kind === 'message_equipe').sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+    for (let ev; (ev = await prochain());){ // relu à chaque tour : un signalement ajouté pendant l'envoi part aussi
+      try {
+        const stop = new AbortController(), delai = setTimeout(() => stop.abort(), 90000); // Wi-Fi figé : on réessaiera, le relais ignore les doublons
+        const r = await fetch(s.relayUrl, { method:'POST', signal:stop.signal, headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(Object.assign({}, ev.payload, { attachments:ev.attachments, token:s.token })) }).finally(() => clearTimeout(delai));
+        const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Refusé par le relais');
+        await Base.del('outbox', ev.eventId);
+      } catch (e) { ev.tries++; ev.lastError = String(e.message || e); ev.lastTry = nowIso(); await Base.put('outbox', ev); break; }
+    }
+  } catch (e) { /* base indisponible : nouvel essai plus tard */ }
+}
+const reprendre = () => { if (!navigator.onLine) return; vider(); remettreApp(); if (!hl.ok) preparerHorsLigne(); };
+window.addEventListener('online', reprendre);
+setInterval(reprendre, 120000); // Wi-Fi instable : on réessaie seul toutes les 2 minutes
+window.addEventListener('offline', () => majEtat());
+
+/* ============================================================
+   HORS LIGNE : toutes les photos et vidéos gardées sur la tablette
+   ============================================================ */
+const CACHE_MEDIA = 'pdj-guide-media';
+let hl = { n:0, t:Object.keys(LISTE).length, ok:false, enCours:false, erreur:false };
+async function preparerHorsLigne(){
+  if (hl.enCours || !WEB || !('caches' in window) || !hl.t) return; hl.enCours = true; hl.erreur = false;
+  try {
+    const c = await caches.open(CACHE_MEDIA), voulu = new Map(Object.keys(LISTE).map(f => [new URL(media(f), location.href).href, f]));
+    const deja = new Set((await c.keys()).map(r => r.url));
+    const manque = [...voulu.keys()].filter(u => !deja.has(u)).sort((a, b) => a.includes('.mp4') - b.includes('.mp4')); // photos d'abord
+    hl.n = voulu.size - manque.length; majEtat();
+    const un = async () => { for (let u; (u = manque.shift());){ try { const r = await fetch(u, { cache:'no-cache' }); if (!r.ok) throw 0; await c.put(u, r); hl.n++; } catch (e) { hl.erreur = true; } majEtat(); } };
+    await Promise.all([un(), un(), un()]);
+    hl.ok = hl.n >= voulu.size;
+    if (hl.ok) await Promise.all([...deja].filter(u => !voulu.has(u)).map(u => c.delete(u))); // anciennes versions
+  } catch (e) { hl.erreur = true; } finally { hl.enCours = false; majEtat(); }
+}
+// Appareil encore en v1.11.0 ou avant : son ancien service range chaque page ouverte, donc ce guide, à la place de l'app PDJ gardée hors ligne. On y remet la bonne page.
+async function remettreApp(){
+  if (!WEB || !('caches' in window)) return;
+  try {
+    const page = new URL('../index.html', location.href).href;
+    for (const k of (await caches.keys()).filter(k => /^aabd-pdj-v1\.(\d|1[01])\./.test(k))){
+      const c = await caches.open(k), r = await c.match(page); if (!r || !(await r.text()).includes('<title>Guide')) continue;
+      const n = await fetch(page + '?v=' + Date.now(), { cache:'no-store' }); if (n.ok) await c.put(page, n);
+    }
+  } catch (e) { /* Wi-Fi coupé : nouvel essai dans 2 minutes ou à son retour */ }
+}
+async function majEtat(){
+  const d = $('#etat'); if (!d) return;
+  let att = 0; try { att = (await Base.all('outbox')).length; } catch (e) { /* rien */ }
+  if (!d.isConnected) return;
+  d.textContent = [navigator.onLine ? '' : 'Pas de Wi-Fi : le guide fonctionne quand même', !WEB || !('serviceWorker' in navigator) ? '' : hl.ok ? 'Photos et vidéos prêtes sans Wi-Fi ✓' : hl.enCours ? `Préparation sans Wi-Fi : ${hl.n}/${hl.t}` : hl.erreur ? `Photos gardées : ${hl.n}/${hl.t} (suite au retour du Wi-Fi)` : '', att ? `${att} envoi${att > 1 ? 's' : ''} en attente` : ''].filter(Boolean).join(' · ');
+}
+
+/* ============================================================
+   PLEIN ÉCRAN, SANS SORTIE PAR ERREUR
+   ============================================================ */
+const tactile = matchMedia('(pointer:coarse)').matches;
+let sortie = false, verrou = null, piege = false;
+async function pleinEcran(){
+  if (!tactile || sortie) return;
+  if (!piege){ piege = true; history.pushState({ g:1 }, ''); }
+  const d = document.documentElement;
+  if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI:'hide' }).catch(() => {});
+  if (!verrou && navigator.wakeLock) navigator.wakeLock.request('screen').then(v => { verrou = v; v.addEventListener('release', () => { verrou = null; }); }).catch(() => {});
+}
+document.addEventListener('click', e => {
+  // L'appareil photo et le téléphone ont besoin de l'appui pour s'ouvrir : le plein écran attend le suivant
+  if (e.target.closest('#ph,input,textarea')) return;
+  if (e.target.closest('a[href^="tel:"]')){ sortie = true; setTimeout(() => { sortie = false; }, 2000); return; }
+  pleinEcran();
+}, true);
+window.addEventListener('pageshow', () => { sortie = false; });
+// Bouton « retour » d'Android : il recule dans le guide, il ne ferme jamais l'app
+history.pushState({ g:1 }, '');
+window.addEventListener('popstate', () => {
+  if (sortie) return; history.pushState({ g:1 }, '');
+  if (SUR.innerHTML) return fermer();
+  if (V.n === 'etape'){ const l = parcours(V.z), i = l.findIndex(e => e.id === V.id); return i > 0 ? ouvrirEtape(V.z, l[i - 1].id) : aller({ n:'accueil' }); }
+  if (V.n === 'appareil') return retourFiche();
+  if (V.n !== 'accueil') aller({ n:'accueil' });
+});
+window.addEventListener('beforeunload', e => { if (tactile && !sortie){ e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
+document.addEventListener('dragstart', e => e.preventDefault());
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.photo[data-zoom]')){ e.preventDefault(); e.target.click(); } });
+function sortir(url){ sortie = true; const f = () => { location.href = WEB ? url : url.replace(/^\.\.\/(?=#|$)/, '../index.html'); }; document.fullscreenElement ? document.exitFullscreen().then(f, f) : f(); }
+function appuiLong(b, fn){
+  let t = 0; const stop = () => { clearTimeout(t); t = 0; };
+  b.addEventListener('pointerdown', () => { stop(); t = setTimeout(fn, 3000); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, stop));
+}
+function menuResponsable(){
+  const r = REG();
+  panneau(`<h2>Menu du responsable</h2><div class="pile" style="flex:1">
+    <div><label class="c" for="rn">Nom du responsable</label><input type="text" id="rn" value="${esc(r.nom)}" autocomplete="off"></div>
+    <div><label class="c" for="rt">Son numéro (affiché dans « Je suis bloqué »)</label><input type="tel" id="rt" value="${esc(r.tel)}" autocomplete="off"></div>
+    <button class="b" id="raz">Remettre toutes les étapes « à faire »</button>
+    <div class="info">Pour bloquer la tablette sur ce guide : Paramètres Android › Sécurité › Épingler une application.<br>Version ${esc(GUIDE_VERSION)} · ${hl.n}/${hl.t} photos et vidéos gardées sur la tablette.</div>
+    <button class="b" id="quit">Quitter le guide (app PDJ)</button></div>
+    <div class="bas-b">${FERMER('Annuler')}<button class="b vert" id="enr">Enregistrer</button></div>`);
+  $('#enr').onclick = () => { ecrire('guide-pdj-reglages', { nom:$('#rn').value.trim(), tel:$('#rt').value.trim() }); fermer(); toast('Enregistré'); };
+  $('#quit').onclick = () => sortir('../');
+  $('#raz').onclick = () => { panneau(`<h2>Remettre les ${ETAPES.length} étapes « à faire » ?</h2><div class="pile" style="flex:1"></div><div class="bas-b">${FERMER('Non')}<button class="b orange" id="oui">Oui, tout remettre</button></div>`);
+    $('#oui').onclick = () => { J = { date:jour(), faits:{} }; ecrire('guide-pdj-jour', J); aller({ n:'accueil' }); }; };
+}
+
+/* ---------- Petits effets ---------- */
+function flash(){ const f = $('#flash'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 380); }
+let tt = 0;
+function toast(m, bad){ const t = $('#toast'); t.textContent = m; t.className = bad ? 'bad' : ''; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, bad ? 6500 : 3200); }
+// Tablette tournée ou plein écran : la photo est recadrée, l'écran n'est pas reconstruit (aucun appui perdu)
+window.addEventListener('resize', () => {
+  $$('.photo[data-zoom]', APP).forEach(d => { const s = $('svg', d); if (s && d._p){ s.setAttribute('viewBox', recadrer(...d._p, d.clientWidth / d.clientHeight).join(' ')); placerLoupe(d); } });
+  ajuster(document);
+});
+setInterval(() => { const h = $('#heure'); if (h) h.textContent = heure(); if (verifierJour() && !SUR.innerHTML) aller({ n:'accueil' }); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (verifierJour()) aller({ n:'accueil' }); vider(); });
+
+/* ---------- Démarrage ---------- */
+// Liens directs depuis l'app PDJ : guide/#chaud · guide/#e/four-allumer · guide/#a/four
+function lienDirect(){
+  let h = ''; try { h = decodeURIComponent(location.hash.replace(/^#\/?/, '')); } catch (e) { /* lien abîmé : accueil */ }
+  const [a, b, c] = h.split('/');
+  if (ZONES.some(z => z.k === a)){ const l = parcours(a), s = l.find(e => !fait(e.id)); V = s ? { n:'etape', z:a, id:s.id } : { n:'fin', z:a }; }
+  else if (a === 'e' && ETAPE[b]) V = { n:'etape', z:c === 'tout' ? 'tout' : ETAPE[b].z, id:b };
+  else if (a === 'a') V = APPAREIL[b] ? { n:'appareil', k:b, o:ONGLETS.some(o => o[0] === c) ? c : 'sert' } : { n:'appareils' };
+}
+window.addEventListener('hashchange', () => { retourEtape = null; V = { n:'accueil' }; lienDirect(); aller(V); });
+(function demarrer(){
+  verifierJour(); lienDirect(); rendre();
+  if (WEB && 'serviceWorker' in navigator){
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { aRecharger = true; if (V.n === 'accueil' && !SUR.innerHTML) recharger(); });
+    navigator.serviceWorker.register('../sw.js', { scope:'../' }).then(r => setInterval(() => r.update().catch(() => {}), 3600000)).catch(() => {});
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  preparerHorsLigne(); vider(); [300, 1500, 6000].forEach(ms => setTimeout(remettreApp, ms));
+})();
+</script>
+</body>
+</html>
